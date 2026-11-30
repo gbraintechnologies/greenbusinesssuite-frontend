@@ -90,6 +90,9 @@ function FormCard({
             queryClient.invalidateQueries({
               queryKey: ["all forms"],
             });
+            queryClient.invalidateQueries({
+              queryKey: ["unassigned forms"],
+            });
             // console.log("duplicated", res);
             // Push to builder after duplicating
             //  router.push(`/forms/builder/${res}`);
@@ -171,7 +174,7 @@ function FormCard({
               (noMetaData ? " text-xs" : " text-lg")
             }
           >
-            {name.replace(/"/g, " ")}
+            {(name ?? "Untitled").replace(/"/g, " ")}
           </button>
           {!noMetaData && (
             <div className="flex items-center justify-between mt-1">

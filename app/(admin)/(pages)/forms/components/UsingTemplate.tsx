@@ -73,6 +73,9 @@ function UsingTemplate({ setShowTemplateModal }: any) {
         queryClient.invalidateQueries({
           queryKey: ["all forms"],
         });
+        queryClient.invalidateQueries({
+          queryKey: ["unassigned forms"],
+        });
         //
         router.push(`/forms/builder/${res.data}`);
       })

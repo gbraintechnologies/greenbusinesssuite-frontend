@@ -67,6 +67,9 @@ function FormCard({ form, onClick, addFormResponses = false }: Props) {
             queryClient.invalidateQueries({
               queryKey: ["all forms"],
             });
+            queryClient.invalidateQueries({
+              queryKey: ["unassigned forms"],
+            });
           })
           .catch((e) => {
             toast.dismiss();

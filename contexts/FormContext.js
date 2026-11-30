@@ -60,6 +60,12 @@ export const FormProvider = ({ children }) => {
           queryClient.invalidateQueries({
             queryKey: ["form"],
           });
+          queryClient.invalidateQueries({
+            queryKey: ["all forms"],
+          });
+          queryClient.invalidateQueries({
+            queryKey: ["unassigned forms"],
+          });
           toast.dismiss();
           setIsFormUpdating(false);
         })

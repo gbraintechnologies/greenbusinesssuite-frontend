@@ -30,25 +30,26 @@ const AssignForm = ({ companyId, setShow, queryClient }: Props) => {
     { label: TimelineValues; value: TimelineType } | undefined
   >();
 
-  const { data: allForms, isLoading: areFormsLoading } = useQuery({
-    queryKey: ["unassigned forms", page, limit, selectedTimeline?.value],
-    queryFn: services.getUnassignedForms(page, limit, selectedTimeline?.value),
+  const {
+    data: allForms,
+    isLoading: areFormsLoading,
+    isFetching: areFormsFetching,
+    isError: areFormsError,
+    refetch: refetchUnassignedForms,
+  } = useQuery({
+    queryKey: ["unassigned forms", page, limit, selectedTimeline?.value ?? "ALL"],
+    queryFn: services.getUnassignedForms(
+      page,
+      limit,
+      selectedTimeline?.value ?? "ALL"
+    ),
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 
-  // React.useEffect(() => {
-  //   if (searchTerm === "") {
-  //     setFilteredForms(allForms);
-  //   } else {
-  //     setFilteredForms(
-  //       allForms.filter((form: any) =>
-  //         form.name
-  //           .toLowerCase()
-  //           .replace(/\s+/g, "")
-  //           .includes(searchTerm.toLowerCase().replace(/\s+/g, ""))
-  //       )
-  //     );
-  //   }
-  // }, [allForms, searchTerm]);
+  React.useEffect(() => {
+    setPage(0);
+  }, [selectedTimeline]);
 
   React.useEffect(() => {
     setSelected(null);
@@ -58,10 +59,21 @@ const AssignForm = ({ companyId, setShow, queryClient }: Props) => {
     setLoading(true);
     try {
       await services.assignFormToCompany(selected, companyId!);
-      // invalidate form data
-      queryClient.invalidateQueries({
-        queryKey: ["get assigned forms for ", Number(companyId)],
-      });
+      // invalidate assigned and unassigned form caches
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["company assigned forms", Number(companyId)],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["get assigned forms for ", Number(companyId)],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["unassigned forms"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["all forms"],
+        }),
+      ]);
       setLoading(false);
 
       toast.success("Company assigned successfully");
@@ -73,7 +85,14 @@ const AssignForm = ({ companyId, setShow, queryClient }: Props) => {
     }
   };
 
-  if (areFormsLoading) {
+  const rawForms = Array.isArray(allForms)
+    ? allForms
+    : Array.isArray(allForms?.content)
+      ? allForms.content
+      : [];
+  const assignableForms = rawForms.filter((item: any) => !item?.isTemplate);
+
+  if (areFormsLoading || (areFormsFetching && assignableForms.length === 0)) {
     return (
       <div className="h-[20rem] flex items-center justify-center">
         <div>
@@ -97,41 +116,47 @@ const AssignForm = ({ companyId, setShow, queryClient }: Props) => {
             limit={limit}
             variant="no-text"
             page={page}
-            currentData={allForms?.content}
+            currentData={rawForms}
             setPage={setPage}
           />
         </div>
-        {(() => {
-          const assignableForms =
-            allForms?.content?.filter((item: any) => !item?.isTemplate) ?? [];
-          if (assignableForms.length === 0) {
-            return (
-              <div className="mb-2">
-                <EmptyList text="You do not have any unassigned forms." />
+        {areFormsError ? (
+          <div className="my-8 flex flex-col items-center justify-center gap-3 text-center">
+            <p className="text-sm text-slate-600">
+              Could not load unassigned forms. Please try again.
+            </p>
+            <button
+              type="button"
+              onClick={() => refetchUnassignedForms()}
+              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Retry
+            </button>
+          </div>
+        ) : assignableForms.length === 0 ? (
+          <div className="mb-2">
+            <EmptyList text="You do not have any unassigned forms." />
+          </div>
+        ) : (
+          <div className="my-4 grid h-full grid-cols-2 gap-2.5 overflow-y-auto sm:grid-cols-3 sm:gap-4 md:grid-cols-4">
+            {assignableForms.map((form: any, index: number) => (
+              <div
+                key={`assign-form-${form?.id ?? "row"}-${index}`}
+                className={
+                  selected === form.id
+                    ? "h-fit w-auto rounded-lg border-2 border-green-400 drop-shadow-main"
+                    : ""
+                }
+              >
+                <FormCard
+                  form={form}
+                  noMetaData={true}
+                  onClick={() => setSelected(form.id)}
+                />
               </div>
-            );
-          }
-          return (
-            <div className="my-4 grid h-full grid-cols-2 gap-2.5 overflow-y-auto sm:grid-cols-3 sm:gap-4 md:grid-cols-4">
-              {assignableForms.map((form: any, index: number) => (
-                <div
-                  key={`assign-form-${form?.id ?? "row"}-${index}`}
-                  className={
-                    selected === form.id
-                      ? "h-fit w-auto rounded-lg border-2 border-green-400 drop-shadow-main"
-                      : ""
-                  }
-                >
-                  <FormCard
-                    form={form}
-                    noMetaData={true}
-                    onClick={() => setSelected(form.id)}
-                  />
-                </div>
-              ))}
-            </div>
-          );
-        })()}
+            ))}
+          </div>
+        )}
       </div>
       <div className="flex justify-between">
         <button

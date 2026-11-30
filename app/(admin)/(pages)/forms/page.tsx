@@ -64,6 +64,7 @@ function Forms() {
             formSections: [],
             userMandatory: false,
             publishStatus: "DRAFT",
+            isTemplate: false,
             isDeleted: false,
             createdOn: new Date(),
             updatedOn: new Date(),
@@ -73,6 +74,9 @@ function Forms() {
             toast.dismiss();
             queryClient.invalidateQueries({
               queryKey: ["all forms"],
+            });
+            queryClient.invalidateQueries({
+              queryKey: ["unassigned forms"],
             });
             //
             router.push(`/forms/builder/${res.data}`);

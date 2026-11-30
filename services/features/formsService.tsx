@@ -130,13 +130,14 @@ export const getAllUserFormResponses = (userId: string) => {
 };
 
 export const getUnassignedForms = (
-  page: string | number = 1,
+  page: string | number = 0,
   size: string | number = 12,
   timeline: TimelineType = "ALL"
 ) => {
+  const safeTimeline = timeline || "ALL";
   return () =>
     authApi
-      .get(`/forms/builder/unassigned-forms/${page}/${size}/${timeline}`)
+      .get(`/forms/builder/unassigned-forms/${page}/${size}/${safeTimeline}`)
       .then((res) => res.data);
 };
 
