@@ -40,7 +40,8 @@ export default function ClientServicesPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ["client portal published services"],
-    queryFn: services.allForms(0, 50, "ALL"),
+    // /forms/builder/all/{page}/{size} is 1-based (backend does pageNumber - 1)
+    queryFn: services.allForms(1, 50, "ALL"),
   });
 
   const published = useMemo(() => {

@@ -41,13 +41,13 @@ function PublishFormButton({
     toast.info(`Publishing ${form?.name}`);
     setLoading(true);
 
-    // Single-company product: forms are auto-assigned to BusinessSuite on create.
+    // Forms must be assigned to a company before publish.
     // Treat 0 as unassigned for older drafts.
     if (!form?.companyId || Number(form.companyId) === 0) {
       toast.dismiss();
       toast.error("Form Unassigned.", {
         description:
-          "Save the form once so it can be attached to BusinessSuite, then publish again.",
+          "Assign this form to a company from Company Setup, then publish again.",
       });
       setLoading(false);
       return;

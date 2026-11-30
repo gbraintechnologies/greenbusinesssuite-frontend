@@ -101,35 +101,37 @@ const AssignForm = ({ companyId, setShow, queryClient }: Props) => {
             setPage={setPage}
           />
         </div>
-        {allForms?.content?.length === 0 ? (
-          <div className="mb-2">
-            <EmptyList text="You do not have any unassigned forms." />
-          </div>
-        ) : (
-          <>
+        {(() => {
+          const assignableForms =
+            allForms?.content?.filter((item: any) => !item?.isTemplate) ?? [];
+          if (assignableForms.length === 0) {
+            return (
+              <div className="mb-2">
+                <EmptyList text="You do not have any unassigned forms." />
+              </div>
+            );
+          }
+          return (
             <div className="my-4 grid h-full grid-cols-2 gap-2.5 overflow-y-auto sm:grid-cols-3 sm:gap-4 md:grid-cols-4">
-              {allForms?.content &&
-                allForms.content
-                  .filter((item: any) => !item?.isTemplate)
-                  .map((form: any, index: number) => (
-                    <div
-                      key={`assign-form-${form?.id ?? "row"}-${index}`}
-                      className={
-                        selected === form.id
-                          ? "h-fit w-auto rounded-lg border-2 border-green-400 drop-shadow-main"
-                          : ""
-                      }
-                    >
-                      <FormCard
-                        form={form}
-                        noMetaData={true}
-                        onClick={() => setSelected(form.id)}
-                      />
-                    </div>
-                  ))}
+              {assignableForms.map((form: any, index: number) => (
+                <div
+                  key={`assign-form-${form?.id ?? "row"}-${index}`}
+                  className={
+                    selected === form.id
+                      ? "h-fit w-auto rounded-lg border-2 border-green-400 drop-shadow-main"
+                      : ""
+                  }
+                >
+                  <FormCard
+                    form={form}
+                    noMetaData={true}
+                    onClick={() => setSelected(form.id)}
+                  />
+                </div>
+              ))}
             </div>
-          </>
-        )}
+          );
+        })()}
       </div>
       <div className="flex justify-between">
         <button
