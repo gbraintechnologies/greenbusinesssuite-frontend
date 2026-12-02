@@ -21,7 +21,7 @@ import {
 import { Autocomplete, AutocompleteItem } from "@heroui/autocomplete";
 
 const schema = yup.object().shape({
-  countryName: yup.string().required(),
+  countryName: yup.string().required("Country is required"),
   countryId: yup.number().required(),
   parentLevelName: yup.string().required(),
   childLevelName: yup.string().required(),

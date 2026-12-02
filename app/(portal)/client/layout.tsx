@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import {
@@ -17,10 +18,14 @@ import {
 import useAuth from "@/hooks/useAuth";
 import useUser from "@/hooks/useUser";
 import useAdmin from "@/hooks/useAdmin";
-import TopNavProfileMenu from "@/components/TopNav/TopNavProfileMenu";
+import useCompany from "@/hooks/useCompany";
+import services from "@/services";
+import { isCompanyAdmin, postLoginPath, sessionTenant } from "@/lib/postLoginPath";
 import MobileNavToggle from "@/components/TopNav/MobileNavToggle";
 import SideNav from "@/components/SideNav/SideNav";
 import { MobileNavProvider } from "@/contexts/MobileNavContext";
+import ClientNotificationBell from "@/components/Notifications/ClientNotificationBell";
+import TopNavProfileMenu from "@/components/TopNav/TopNavProfileMenu";
 
 const navigation = [
   {
@@ -64,15 +69,42 @@ export default function ClientPortalLayout({
   const { auth, hasHydrated, removeAuth } = useAuth();
   const { user, removeUser } = useUser();
   const { removeAdmin } = useAdmin();
+  const { companyBranding, setCompanyBranding } = useCompany();
   const accessToken = auth?.accessToken ?? auth?.access_token;
   const person = user ?? auth;
+  const tenant = sessionTenant(person);
+
+  const { data: companyRecord } = useQuery({
+    queryKey: ["client portal company", tenant],
+    queryFn: services.getCompanyByIdentifier(tenant),
+    enabled: Boolean(tenant) && !companyBranding?.id && !companyBranding?.companyId,
+  });
+
+  useEffect(() => {
+    if (!companyRecord) return;
+    const companyId =
+      companyRecord.id ?? companyRecord.companyId ?? companyRecord.company_id;
+    if (!companyId || companyBranding?.id || companyBranding?.companyId) return;
+    setCompanyBranding({
+      id: companyId,
+      companyId,
+      company_identifier: tenant,
+      name: companyRecord.companyName ?? companyRecord.company_name ?? "",
+      color: "#1FA35C",
+      logo: companyRecord.companyLogo ?? companyRecord.company_logo ?? "",
+    });
+  }, [companyRecord, companyBranding, setCompanyBranding, tenant]);
 
   useEffect(() => {
     if (!hasHydrated) return;
     if (!accessToken) {
       router.replace("/auth");
+      return;
     }
-  }, [hasHydrated, accessToken, router]);
+    if (isCompanyAdmin(auth)) {
+      router.replace(postLoginPath(auth));
+    }
+  }, [hasHydrated, accessToken, auth, router]);
 
   if (!hasHydrated || !accessToken) {
     return (
@@ -106,12 +138,15 @@ export default function ClientPortalLayout({
               />
             </Link>
           </div>
-          <TopNavProfileMenu
+          <div className="flex items-center gap-2">
+            <ClientNotificationBell />
+            <TopNavProfileMenu
             tone="onLight"
             firstName={person?.firstName ?? person?.first_name}
             lastName={person?.lastName ?? person?.last_name}
             email={person?.email}
-            settingsHref="/client/dashboard"
+            profileHref="/client/profile"
+            settingsHref="/client/settings"
             onLogout={() => {
               removeAuth();
               removeUser();
@@ -120,6 +155,7 @@ export default function ClientPortalLayout({
               router.push("/auth");
             }}
           />
+          </div>
         </header>
 
         <div className="mt-14 flex min-h-[calc(100vh-3.5rem)]">

@@ -35,6 +35,10 @@ export const sendSMS = (data: any) => {
   return authApi.post(`/notifications/sms/push`, data);
 };
 
+export const sendWebPush = (data: any) => {
+  return authApi.post(`/notifications/web-push/push`, data);
+};
+
 // retrieve messages
 export const allPastNotifications = (page: number = 0, size: number = 10) => {
   return () =>

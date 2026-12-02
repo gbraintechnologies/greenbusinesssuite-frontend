@@ -15,13 +15,35 @@ import DashboardHeader from "@/components/Dashboard/DashboardHeader";
 import DashboardPanel from "@/components/Dashboard/DashboardPanel";
 import KpiCard from "@/components/Dashboard/KpiCard";
 import PasswordInput from "../components/PasswordInput";
+import {
+  PASSWORD_POLICY_SUMMARY,
+  PIN_MAX_LENGTH,
+  PIN_POLICY_MESSAGE,
+  PASSWORD_POLICY_MESSAGE,
+  isNumericPin,
+  isStrongPassword,
+  secretChecks,
+  type SecretMode,
+} from "@/lib/passwordPolicy";
+import SecretModeToggle from "@/components/Security/SecretModeToggle";
 
 const schema = yup.object({
   current_password: yup.string().required("Current password is required"),
+  secret_mode: yup.string().oneOf(["password", "pin"]).required(),
   new_password: yup
     .string()
-    .min(4, "Password must be at least 4 characters")
-    .required("New password is required"),
+    .required("Enter a password or PIN")
+    .test("secret-mode", function (value) {
+      const mode = this.parent.secret_mode === "pin" ? "pin" : "password";
+      const valid =
+        mode === "pin" ? isNumericPin(value) : isStrongPassword(value);
+      return (
+        valid ||
+        this.createError({
+          message: mode === "pin" ? PIN_POLICY_MESSAGE : PASSWORD_POLICY_MESSAGE,
+        })
+      );
+    }),
   confirm_password: yup
     .string()
     .oneOf([yup.ref("new_password")], "Passwords do not match")
@@ -39,36 +61,32 @@ function Security() {
     handleSubmit,
     watch,
     reset,
+    setValue,
     formState: { isSubmitting, errors },
   } = useForm<FormValues>({
     resolver: yupResolver(schema),
     mode: "onChange",
     defaultValues: {
       current_password: "",
+      secret_mode: "password",
       new_password: "",
       confirm_password: "",
     },
   });
 
   const newPassword = watch("new_password") || "";
+  const secretMode = (watch("secret_mode") || "password") as SecretMode;
 
   const checks = useMemo(
-    () => [
-      {
-        label: "At least 6 characters",
-        ok: newPassword.length >= 6,
-      },
-      {
-        label: "Contains a number",
-        ok: /\d/.test(newPassword),
-      },
-      {
-        label: "Contains a letter",
-        ok: /[A-Za-z]/.test(newPassword),
-      },
-    ],
-    [newPassword]
+    () => secretChecks(newPassword, secretMode),
+    [newPassword, secretMode]
   );
+
+  const chooseMode = (mode: SecretMode) => {
+    setValue("secret_mode", mode, { shouldValidate: true });
+    setValue("new_password", "");
+    setValue("confirm_password", "");
+  };
 
   const onSubmit = async (data: FormValues) => {
     try {
@@ -78,7 +96,11 @@ function Security() {
         confirmPassword: data.confirm_password,
       });
 
-      toast.success("Password changed successfully. Please sign in again.");
+      toast.success(
+        data.secret_mode === "pin"
+          ? "PIN updated. Please sign in again."
+          : "Password changed successfully. Please sign in again."
+      );
       reset();
       removeAuth();
       // Soft redirect after token clear
@@ -110,31 +132,42 @@ function Security() {
         />
         <KpiCard
           label="Password policy"
-          value="6+ characters"
+          value="Password or PIN"
           icon={<FiLock size={18} />}
-          trend={{ value: "Minimum requirement", direction: "neutral" }}
+          trend={{ value: PASSWORD_POLICY_SUMMARY, direction: "neutral" }}
         />
       </div>
 
-      <DashboardPanel title="Change password">
+      <DashboardPanel title="Change password or PIN">
         <form onSubmit={handleSubmit(onSubmit)} className="max-w-xl space-y-5">
+          <SecretModeToggle mode={secretMode} onChange={chooseMode} />
           <PasswordInput
-            label="Current password"
-            placeholder="Enter your current password"
+            label="Current password or PIN"
+            placeholder="Enter your current password or PIN"
             {...register("current_password")}
             error={errors.current_password?.message}
             extraClasses="focus:border-brand-500"
           />
           <PasswordInput
-            label="New password"
-            placeholder="Enter a new password"
+            label={secretMode === "pin" ? "New PIN" : "New password"}
+            placeholder={
+              secretMode === "pin" ? "4 to 6 digits" : "Enter a new password"
+            }
+            inputMode={secretMode === "pin" ? "numeric" : "text"}
+            maxLength={secretMode === "pin" ? PIN_MAX_LENGTH : undefined}
+            autoComplete="new-password"
             {...register("new_password")}
             error={errors.new_password?.message}
             extraClasses="focus:border-brand-500"
           />
           <PasswordInput
-            label="Confirm new password"
-            placeholder="Re-enter your new password"
+            label={secretMode === "pin" ? "Confirm PIN" : "Confirm new password"}
+            placeholder={
+              secretMode === "pin" ? "Re-enter the PIN" : "Re-enter your new password"
+            }
+            inputMode={secretMode === "pin" ? "numeric" : "text"}
+            maxLength={secretMode === "pin" ? PIN_MAX_LENGTH : undefined}
+            autoComplete="new-password"
             {...register("confirm_password")}
             error={errors.confirm_password?.message}
             extraClasses="focus:border-brand-500"
@@ -142,7 +175,7 @@ function Security() {
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
             <p className="mb-2 text-sm font-medium text-slate-700">
-              Password requirements
+              {secretMode === "pin" ? "PIN requirements" : "Password requirements"}
             </p>
             <ul className="space-y-1.5">
               {checks.map((check) => (
@@ -171,7 +204,7 @@ function Security() {
                   className="animate-spin"
                 />
               )}
-              Update password
+              {secretMode === "pin" ? "Update PIN" : "Update password"}
             </button>
           </div>
         </form>

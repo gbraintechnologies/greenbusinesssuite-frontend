@@ -21,7 +21,7 @@ const schema = yup.object({
   id: yup.number(),
   currency: yup.string().required(),
   symbol: yup.string().required(),
-  countryName: yup.string().required(),
+  countryName: yup.string().required("Country is required"),
   denominations: yup.array().of(
     yup.object({
       id: yup.number().required(),
@@ -193,7 +193,7 @@ function AddCurrency() {
                 Currency / Denomination Setup
               </h3>
               <p className="text-black-400 text-sm">
-                configure all jurisdiction for the company
+                Configure currencies and denominations for each country
               </p>
             </div>
             <div className="flex gap-3 items-center justify-end">
@@ -292,25 +292,21 @@ function AddCurrency() {
             />
           </div>
 
-          <div
-            className="combined-input-container flex items-center"
-            style={{ width: "30%" }}
-          >
+          <div className="combined-input-container flex w-full max-w-xl items-center gap-2">
             <TextInput
               type="text"
               placeholder="Enter Denomination"
               autoComplete="off"
-              className="rounded-xl"
-              style={{ width: "100%" }}
+              className="min-w-0 flex-1 rounded-xl"
               value={denomination.amount}
               onChange={handleChange}
               name="amount"
             />
-            &nbsp;&nbsp;
+            <div className="w-40 shrink-0">
             <SelectInputs
               placeholder=""
               autoComplete="off"
-              style={{ width: "70%" }}
+              extraClasses="min-w-[9rem]"
               value={denomination.denominationType}
               onChange={handleSelectChange}
               name="denominationType"
@@ -319,6 +315,7 @@ function AddCurrency() {
               <option value="Note">Note</option>
               <option value="Coin">Coin</option>
             </SelectInputs>
+            </div>
             <button
               type="button"
               onClick={handleAddLevel}

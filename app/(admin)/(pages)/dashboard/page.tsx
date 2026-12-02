@@ -43,6 +43,15 @@ function Dashboard() {
     queryFn: services.getAllCompanies(0, 5),
   });
 
+  const userRows = Array.isArray(users) ? users : users?.content ?? [];
+  const activeUsers = userRows.filter((user: any) => {
+    const status = String(user?.status ?? user?.user_status ?? "").toUpperCase();
+    if (status === "ACTIVE") return true;
+    if (status) return false;
+    return user?.enabled !== false;
+  }).length;
+  const inactiveUsers = Math.max(userRows.length - activeUsers, 0);
+
   const recentCompanies = (companiesPage?.content ?? []).map((company: any) => ({
     ...company,
     id: company?.companyId ?? company?.company_id ?? company?.id,
@@ -64,9 +73,10 @@ function Dashboard() {
         />
         <KpiCard
           label="All Users"
-          value={formatNumber(users?.length)}
+          value={formatNumber(userRows.length || users?.length)}
           isLoading={usersLoading}
           icon={<FiUsers size={18} />}
+          detail={`${formatNumber(activeUsers)} active · ${formatNumber(inactiveUsers)} inactive`}
         />
         <KpiCard
           label="Published Forms"

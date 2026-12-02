@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FiArrowUpRight, FiSearch } from "react-icons/fi";
 import services from "@/services";
 import type { SuiteProduct } from "@/lib/suiteProducts";
+import { publicServiceHref } from "@/lib/publicServiceHref";
 
 function formList(payload: any) {
   if (Array.isArray(payload)) return payload;
@@ -14,15 +15,7 @@ function formList(payload: any) {
 }
 
 function formHref(form: any) {
-  const url = String(form?.url ?? "").trim();
-  if (
-    url.startsWith("http://") ||
-    url.startsWith("https://") ||
-    url.startsWith("/")
-  ) {
-    return url;
-  }
-  return `/f/${form.id}`;
+  return publicServiceHref(form);
 }
 
 function matches(query: string, product: SuiteProduct) {

@@ -7,7 +7,7 @@ function Nav() {
   return (
     <div className="mb-4 flex w-full flex-col gap-3 text-[#0F172A] sm:flex-row sm:items-center sm:justify-between">
       <h3 className="shrink-0 text-xl font-semibold sm:text-2xl">
-        Clients
+        User management
       </h3>
 
       <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">

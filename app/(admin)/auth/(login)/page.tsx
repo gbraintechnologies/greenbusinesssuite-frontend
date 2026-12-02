@@ -15,8 +15,10 @@ import useAdmin from "@/hooks/useAdmin";
 import { toast } from "sonner";
 import useAuth from "@/hooks/useAuth";
 import useUser from "@/hooks/useUser";
+import useCompany from "@/hooks/useCompany";
 import { Button } from "@heroui/react";
 import { isPlatformAdmin } from "@/lib/platformRole";
+import { isCompanyAdmin, postLoginPath } from "@/lib/postLoginPath";
 
 function safeRedirect(value: string | null) {
   if (!value) return null;
@@ -49,16 +51,24 @@ function LogIn() {
     useAdmin();
   const { auth, addAuthData, hasHydrated: authHydrated } = useAuth();
   const { removeUser, addUserData } = useUser();
+  const { addCompanyAdminData } = useCompany();
+
+  const asCompanyAdmin = (data: any) => ({
+    ...data,
+    first_name: data?.firstName ?? data?.first_name,
+    last_name: data?.lastName ?? data?.last_name,
+    role_name: data?.roleName ?? data?.role_name,
+  });
 
   useEffect(() => {
     if (!authHydrated || !adminHydrated) return;
     const accessToken = auth?.accessToken ?? auth?.access_token;
     if (!accessToken) return;
-    if (isPlatformAdmin(admin ?? auth)) {
-      router.replace("/dashboard");
-      return;
+    const session = admin ?? auth;
+    if (isCompanyAdmin(session)) {
+      addCompanyAdminData(asCompanyAdmin(session));
     }
-    router.replace(redirectTo || "/client");
+    router.replace(postLoginPath(session, redirectTo));
   }, [authHydrated, adminHydrated, admin, auth, router, redirectTo]);
 
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -93,10 +103,16 @@ function LogIn() {
           addAdminData(token?.data);
           removeUser();
           router.push("/dashboard");
+        } else if (isCompanyAdmin(token?.data)) {
+          const sessionUser = asCompanyAdmin(token?.data);
+          addCompanyAdminData(sessionUser);
+          addAdminData(sessionUser);
+          removeUser();
+          router.push(postLoginPath(sessionUser, redirectTo));
         } else {
           removeAdmin();
           addUserData(token?.data);
-          router.push(redirectTo || "/client");
+          router.push(postLoginPath(token?.data, redirectTo));
         }
       }
     } catch (error) {

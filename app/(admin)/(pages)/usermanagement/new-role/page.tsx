@@ -10,17 +10,67 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { HiOutlineInboxArrowDown } from "react-icons/hi2";
 import { ShowError, getStyles } from "@/utils/FormHelpers/FormHelpers";
-import { CustomCheckbox } from "../components/Customcheckbox";
 import Modal from "@/components/Modal/Modal";
 import services from "@/services";
-import toSpace from "@/utils/UnderScore/UnderScore";
+import PermissionChecklist, {
+  PermissionOption,
+} from "../components/PermissionChecklist";
 import { IoIosArrowBack } from "react-icons/io";
 
-interface Permission {
-  app_id: number;
-  permission_name: string;
-  description: string;
-  id: number;
+const MENU_PERMISSIONS: PermissionOption[] = [
+  ["dashboard", "read", "View the dashboard"],
+  ["forms", "read", "View forms"],
+  ["forms", "create", "Create forms"],
+  ["forms", "edit", "Edit forms"],
+  ["forms", "delete", "Delete forms"],
+  ["companies", "read", "View companies"],
+  ["companies", "create", "Create companies"],
+  ["companies", "edit", "Edit companies"],
+  ["companies", "delete", "Delete companies"],
+  ["categories", "read", "View categories"],
+  ["categories", "create", "Create categories"],
+  ["categories", "edit", "Edit categories"],
+  ["categories", "delete", "Delete categories"],
+  ["branding", "read", "View branding"],
+  ["branding", "edit", "Edit branding"],
+  ["notifications", "read", "View notifications"],
+  ["notifications", "create", "Send notifications"],
+  ["jurisdictions", "read", "View jurisdictions"],
+  ["jurisdictions", "create", "Create jurisdictions"],
+  ["jurisdictions", "edit", "Edit jurisdictions"],
+  ["clients", "read", "View clients"],
+  ["clients", "create", "Create clients"],
+  ["clients", "edit", "Edit clients"],
+  ["clients", "delete", "Delete clients"],
+  ["apps", "read", "View apps"],
+  ["apps", "create", "Create apps"],
+  ["apps", "edit", "Edit apps"],
+].map(([module, action, description]) => ({
+  id: `${module}:${action}`,
+  name: `${module}:${action}`,
+  module,
+  action,
+  description,
+}));
+
+function toPermissionOptions(payload: unknown): PermissionOption[] {
+  const list = Array.isArray(payload) ? payload : [];
+  return list
+    .map((item: any) => {
+      const module = item?.module ?? item?.moduleName ?? "";
+      const action = item?.action ?? "";
+      const id = item?.id ?? item?.permissionId;
+      if (id == null || !module || !action) return null;
+      return {
+        id,
+        name: item?.name ?? item?.permission_name ?? `${module}:${action}`,
+        module,
+        action,
+        description: item?.description ?? "",
+        subModule: item?.subModule ?? item?.sub_module ?? null,
+      } as PermissionOption & { subModule?: string | null };
+    })
+    .filter(Boolean) as PermissionOption[];
 }
 
 interface FormValues {
@@ -36,12 +86,20 @@ const RoleSchema = Yup.object().shape({
 
 function NewRole() {
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [selectedPermissionIds, setSelectedPermissionIds] = useState<
+    Array<string | number>
+  >([]);
   const router = useRouter();
 
-  const { data: permissions } = useQuery({
-    queryKey: ["allPermissions", { limit: 400, offset: 0 }],
+  const { data: permissionPayload, isLoading: permissionsLoading } = useQuery({
+    queryKey: ["allPermissions"],
     queryFn: services.allPermissions(400, 0),
   });
+
+  const permissionOptions = (() => {
+    const fromApi = toPermissionOptions(permissionPayload);
+    return fromApi.length > 0 ? fromApi : MENU_PERMISSIONS;
+  })();
 
   const initialValues: FormValues = {
     roleName: "",
@@ -52,7 +110,15 @@ function NewRole() {
     values: FormValues,
     { setSubmitting }: FormikHelpers<FormValues>
   ) => {
-    const { roleName, roleDescription, permissions } = values;
+    const { roleName, roleDescription } = values;
+    const selected = permissionOptions.filter((permission) =>
+      selectedPermissionIds.map(String).includes(String(permission.id))
+    );
+    if (selected.length === 0) {
+      toast.error("Select at least one permission");
+      setSubmitting(false);
+      return;
+    }
 
     let loading = toast.info("Creating role. Please wait...");
 
@@ -60,6 +126,12 @@ function NewRole() {
       .createRole({
         name: roleName,
         description: roleDescription,
+        permissions: selected.map((permission) => ({
+          module: permission.module,
+          subModule: (permission as { subModule?: string | null }).subModule ?? null,
+          action: permission.action,
+          description: permission.description,
+        })),
       })
       .then((res) => {
         toast.dismiss(loading);
@@ -148,36 +220,19 @@ function NewRole() {
                 </div>
               </div>
 
-              {/* PERMISSIONS */}
-              {/* <div className="max-w-2xl">
+              <div className="max-w-2xl">
                 <h3 className="font-semibold text-xl">Permissions</h3>
-                <label className="text-sm mb-1 text-slate-500">
-                  This grants access to certain functions the user can perform.
-                  It can be used to set limitations as well
+                <label className="text-sm mb-3 block text-slate-500">
+                  Choose the menu areas this role can open, and the actions it
+                  can take in each one.
                 </label>
-
-                {errors.permissions && (
-                  <span className="text-xs text-[#FF2828] block">
-                    {errors.permissions[0]}
-                  </span>
-                )}
-                <div className="flex flex-col gap-2 pt-2 pb-5">
-                  {permissions && permissions.length > 0 ? (
-                    permissions.map(
-                      ({ permission_name, description, id }: Permission) => (
-                        <CustomCheckbox
-                          key={id}
-                          name={`permissions.${id}`}
-                          label={toSpace(permission_name)}
-                          subtext={description}
-                        />
-                      )
-                    )
-                  ) : (
-                    <p>No permissions available</p>
-                  )}
-                </div>
-              </div> */}
+                <PermissionChecklist
+                  permissions={permissionOptions}
+                  selectedIds={selectedPermissionIds}
+                  onChange={setSelectedPermissionIds}
+                  isLoading={permissionsLoading}
+                />
+              </div>
             </Form>
           );
         }}

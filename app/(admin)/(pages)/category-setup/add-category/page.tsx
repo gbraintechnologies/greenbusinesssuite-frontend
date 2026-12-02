@@ -42,8 +42,11 @@ function AddCategory() {
       resetForm();
       router.back();
     } catch (error: any) {
+      const serverMessage = error?.response?.data?.message;
       toast.error(
-        error?.message || "An error occurred while creating the category."
+        serverMessage ||
+          error?.message ||
+          "An error occurred while creating the category."
       );
     } finally {
       toast.dismiss(loading);

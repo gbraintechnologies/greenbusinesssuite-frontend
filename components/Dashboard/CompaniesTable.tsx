@@ -61,7 +61,20 @@ function companyPhone(company: CompanyRow) {
 }
 
 function companyCreatedOn(company: CompanyRow) {
-  return company.createdOn ?? company.created_on;
+  const row = company as CompanyRow & {
+    updatedOn?: string;
+    updated_on?: string;
+    createdAt?: string;
+    created_at?: string;
+  };
+  return (
+    row.createdOn ??
+    row.created_on ??
+    row.createdAt ??
+    row.created_at ??
+    row.updatedOn ??
+    row.updated_on
+  );
 }
 
 function companyRowId(company: CompanyRow) {

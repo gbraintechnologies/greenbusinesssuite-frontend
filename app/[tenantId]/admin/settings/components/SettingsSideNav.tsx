@@ -4,6 +4,7 @@ import React, { useState } from "react";
 // icons
 import { HiOutlineUser } from "react-icons/hi2";
 import { GoShieldLock } from "react-icons/go";
+import { FiMapPin } from "react-icons/fi";
 import { AiOutlineLogout } from "react-icons/ai";
 
 import { usePathname, useRouter } from "next/navigation";
@@ -32,6 +33,11 @@ function SettingsSideNav({ tenantId }: any) {
       name: "Security",
       icon: <GoShieldLock size={20} />,
       link: `/${tenantId}/admin/settings/security`,
+    },
+    {
+      name: "Jurisdiction",
+      icon: <FiMapPin size={20} />,
+      link: `/${tenantId}/admin/settings/jurisdiction`,
     },
   ];
   const pathname = usePathname();

@@ -7,6 +7,7 @@ import { FiArrowUpRight, FiSearch } from "react-icons/fi";
 import services from "@/services";
 import useCompany from "@/hooks/useCompany";
 import type { SuiteProduct } from "@/lib/suiteProducts";
+import { publicServiceHref } from "@/lib/publicServiceHref";
 
 function formList(payload: any) {
   if (Array.isArray(payload)) return payload;
@@ -14,19 +15,8 @@ function formList(payload: any) {
   return [];
 }
 
-function formHref(form: any, tenant?: string) {
-  const url = String(form?.url ?? "").trim();
-  if (
-    url.startsWith("http://") ||
-    url.startsWith("https://") ||
-    url.startsWith("/")
-  ) {
-    return url;
-  }
-  if (tenant && form?.id) {
-    return `/${tenant}/client/services`;
-  }
-  return `/f/${form.id}`;
+function formHref(form: any) {
+  return publicServiceHref(form);
 }
 
 function matches(query: string, product: SuiteProduct) {
@@ -94,7 +84,6 @@ function ProductCard({ product }: { product: SuiteProduct }) {
 
 export default function ClientAppsPage() {
   const { companyBranding: company } = useCompany();
-  const tenant = company?.company_identifier;
   const companyId =
     company?.companyId ?? company?.company_id ?? company?.id ?? null;
   const [query, setQuery] = useState("");
@@ -121,7 +110,7 @@ export default function ClientAppsPage() {
           String(form?.publishStatus ?? "").toUpperCase() === "PUBLISHED"
       )
       .filter(
-        (form: any) => !catalogUrls.has(formHref(form, tenant).replace(/\/$/, ""))
+        (form: any) => !catalogUrls.has(formHref(form).replace(/\/$/, ""))
       )
       .map((form: any) => ({
         id: `form-${form.id}`,
@@ -129,7 +118,7 @@ export default function ClientAppsPage() {
         tagline: "Published service",
         description:
           form.description || "Open this service from your customer portal.",
-        href: formHref(form, tenant),
+        href: formHref(form),
         category: "Service",
         published: true,
         mark: String(form.name || "S").trim().charAt(0).toUpperCase() || "S",
@@ -138,7 +127,7 @@ export default function ClientAppsPage() {
       }));
 
     return [...catalog, ...extras].filter((product) => matches(query, product));
-  }, [catalog, data, query, tenant]);
+  }, [catalog, data, query]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] px-5 pb-20 pt-5">

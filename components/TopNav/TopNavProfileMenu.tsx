@@ -13,6 +13,7 @@ type Props = {
   email?: string;
   avatarUrl?: string | null;
   settingsHref: string;
+  profileHref?: string;
   onLogout: () => void;
   tone?: "onDark" | "onLight";
 };
@@ -35,6 +36,7 @@ export default function TopNavProfileMenu({
   email,
   avatarUrl,
   settingsHref,
+  profileHref,
   onLogout,
   tone = "onDark",
 }: Props) {
@@ -116,7 +118,7 @@ export default function TopNavProfileMenu({
             <MenuItem>
               {({ active }) => (
                 <Link
-                  href={settingsHref}
+                  href={profileHref ?? settingsHref}
                   className={`flex items-center gap-3 px-4 py-2.5 text-sm ${
                     active
                       ? "bg-brand-50 text-brand-700"

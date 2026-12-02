@@ -22,6 +22,7 @@ import { capitalize } from "@/utils/Capitalize/capitalize";
 import { useQueryClient } from "@tanstack/react-query";
 import Modal from "@/components/Modal/Modal";
 import UnpublishForm from "@/app/(admin)/(pages)/forms/[formId]/components/UnpublishForm";
+import { publishedFormUrl } from "@/lib/publicServiceHref";
 
 type Props = {
   form: any;
@@ -40,10 +41,12 @@ function FormCard({ form, onClick, addFormResponses = true }: Props) {
   const [publishing, setPublishing] = useState(false);
   const [showUnpublishModal, setShowUnpublishModal] = useState(false);
 
-  const sharePath = isAnonymous ? "survey" : "invite-form";
-
   const buildApplyLink = () =>
-    `${window.location.origin}/${company?.company_identifier}/${sharePath}?f=${id}&c=${form?.companyId ?? company?.id ?? ""}`;
+    publishedFormUrl(id, {
+      anonymous: Boolean(isAnonymous),
+      tenantId: company?.company_identifier,
+      companyId: form?.companyId ?? company?.id ?? "",
+    });
 
   const publishForm = () => {
     if (!form?.companyId && !company?.id) {

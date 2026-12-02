@@ -6,6 +6,7 @@ import { Field, Form, Formik, FormikHelpers } from "formik";
 //
 import React, { ReactNode, useState, use } from "react";
 import * as yup from "yup";
+import { strongPasswordField } from "@/lib/passwordPolicy";
 
 //
 import { useRouter, useSearchParams } from "next/navigation";
@@ -73,10 +74,7 @@ function Page(props: any) {
     email: yup.string().email().required("Email is required"),
     firstName: yup.string().required("First name is required"),
     lastName: yup.string().required("Last name is required"),
-    password: yup
-      .string()
-      .min(4, "Password must be at least 4 characters")
-      .required("Password is required"),
+    password: strongPasswordField(),
   });
 
   const handleSubmit = async (

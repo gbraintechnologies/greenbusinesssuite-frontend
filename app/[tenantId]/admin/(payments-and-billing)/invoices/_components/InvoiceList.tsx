@@ -37,7 +37,7 @@ function InvoiceList({
     },
     {
       field: "customerName",
-      headerName: "CustomerName",
+      headerName: "Customer name",
       flex: 1,
     },
     {

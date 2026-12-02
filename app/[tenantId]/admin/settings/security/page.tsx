@@ -12,14 +12,38 @@ import { toast } from "sonner";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import useCompany from "@/hooks/useCompany";
 import CompanyThemedButton from "@/components/Buttons/CompanyThemedButton";
+import {
+  PIN_MAX_LENGTH,
+  PIN_POLICY_MESSAGE,
+  PASSWORD_POLICY_MESSAGE,
+  isNumericPin,
+  isStrongPassword,
+  type SecretMode,
+} from "@/lib/passwordPolicy";
+import SecretModeToggle from "@/components/Security/SecretModeToggle";
 
 const schema = yup.object({
   user_id: yup.number(),
+  secret_mode: yup.string().oneOf(["password", "pin"]).required(),
   current_password: yup.string(),
-  new_password: yup.string().min(4, "Password must be at least 4 characters"),
+  new_password: yup
+    .string()
+    .required("Enter a password or PIN")
+    .test("secret-mode", function (value) {
+      const mode = this.parent.secret_mode === "pin" ? "pin" : "password";
+      const valid =
+        mode === "pin" ? isNumericPin(value) : isStrongPassword(value);
+      return (
+        valid ||
+        this.createError({
+          message: mode === "pin" ? PIN_POLICY_MESSAGE : PASSWORD_POLICY_MESSAGE,
+        })
+      );
+    }),
   confirm_password: yup
     .string()
-    .min(4, "Password must be at least 4 characters"),
+    .oneOf([yup.ref("new_password")], "Passwords do not match")
+    .required("Confirm your new password"),
 });
 
 function Security() {
@@ -30,16 +54,26 @@ function Security() {
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     formState: { isSubmitting, errors },
   } = useForm<typeOfSchema>({
     resolver: yupResolver(schema),
     mode: "onChange",
     defaultValues: {
       user_id: companyAdmin?.id,
+      secret_mode: "password",
       current_password: "",
       new_password: "",
     },
   });
+
+  const secretMode = (watch("secret_mode") || "password") as SecretMode;
+  const chooseMode = (mode: SecretMode) => {
+    setValue("secret_mode", mode, { shouldValidate: true });
+    setValue("new_password", "");
+    setValue("confirm_password", "");
+  };
 
   const onSubmit = async (data: typeOfSchema) => {
     if (data.new_password !== data.confirm_password) {
@@ -87,9 +121,12 @@ function Security() {
                   />
                 </div>
                 <div className="mt-6 w-[600px]">
+                  <SecretModeToggle mode={secretMode} onChange={chooseMode} />
                   <PasswordInput
-                    label="New password"
-                    placeholder="Enter your password"
+                    label={secretMode === "pin" ? "New PIN" : "New password"}
+                    placeholder={secretMode === "pin" ? "4 to 6 digits" : "Enter your password"}
+                    inputMode={secretMode === "pin" ? "numeric" : "text"}
+                    maxLength={secretMode === "pin" ? PIN_MAX_LENGTH : undefined}
                     autoComplete="off"
                     {...register("new_password")}
                     error={errors.new_password?.message}
@@ -106,20 +143,41 @@ function Security() {
                   />
                 </div>
                 <div className="text-gray-500 text-sm">
-                  <p className="mt-5">Password requirements</p>
-                  {/* <div className="flex items-center justify-start py-2">
-                  <FaRegCheckCircle fontSize={"small"} />
-                  <h1>&nbsp;one lower case character</h1>&nbsp;&nbsp;
-                  <FaRegCheckCircle fontSize={"small"} />
-                  <h1>&nbsp;one number</h1>&nbsp;&nbsp;
-                  <FaRegCheckCircle fontSize={"small"} />
-                  <h1>&nbsp;one uppercase character</h1>
-                </div> */}
-                  <div className="flex items-center justify-start py-2">
-                    <FaRegCheckCircle fontSize={"small"} />
-                    <h1>&nbsp;6 characters minimum</h1>&nbsp;&nbsp;
-                    {/* <FaRegCheckCircle fontSize={"small"} />
-                  <h1>&nbsp;one special character</h1>&nbsp;&nbsp; */}
+                  <p className="mt-5">
+                    {secretMode === "pin" ? "PIN requirements" : "Password requirements"}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-start gap-x-3 gap-y-1 py-2">
+                    {secretMode === "pin" ? (
+                      <>
+                        <span className="inline-flex items-center">
+                          <FaRegCheckCircle fontSize={"small"} />
+                          <h1>&nbsp;4 to 6 digits</h1>
+                        </span>
+                        <span className="inline-flex items-center">
+                          <FaRegCheckCircle fontSize={"small"} />
+                          <h1>&nbsp;numbers only</h1>
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="inline-flex items-center">
+                          <FaRegCheckCircle fontSize={"small"} />
+                          <h1>&nbsp;8 characters minimum</h1>
+                        </span>
+                        <span className="inline-flex items-center">
+                          <FaRegCheckCircle fontSize={"small"} />
+                          <h1>&nbsp;uppercase and lowercase</h1>
+                        </span>
+                        <span className="inline-flex items-center">
+                          <FaRegCheckCircle fontSize={"small"} />
+                          <h1>&nbsp;one number</h1>
+                        </span>
+                        <span className="inline-flex items-center">
+                          <FaRegCheckCircle fontSize={"small"} />
+                          <h1>&nbsp;one special character</h1>
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>

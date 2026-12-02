@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { toast } from "sonner";
-import { FiExternalLink, FiImage, FiPlus, FiTrash2 } from "react-icons/fi";
+import { FiExternalLink, FiImage, FiPlus, FiSearch, FiTrash2 } from "react-icons/fi";
 import { createEmptySuiteProduct, type SuiteProduct } from "@/lib/suiteProducts";
 import services from "@/services";
 
@@ -35,6 +35,7 @@ export default function AppsAdminPage() {
   const [products, setProducts] = useState<SuiteProduct[]>([]);
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
@@ -53,6 +54,17 @@ export default function AppsAdminPage() {
   useEffect(() => {
     load();
   }, []);
+
+  const visibleProducts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return products;
+    return products.filter((item) =>
+      [item.name, item.tagline, item.description, item.href]
+        .join(" ")
+        .toLowerCase()
+        .includes(query)
+    );
+  }, [products, search]);
 
   const publishedCount = useMemo(
     () => products.filter((item) => item.published).length,
@@ -178,8 +190,26 @@ export default function AppsAdminPage() {
         </div>
       </div>
 
+      <label className="relative mt-5 block max-w-md">
+        <FiSearch
+          size={16}
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+        />
+        <input
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search apps"
+          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-brand-500"
+        />
+      </label>
+
       <div className="mt-6 space-y-4">
-        {products.map((product) => (
+        {visibleProducts.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-slate-200 bg-white px-5 py-10 text-center text-sm text-slate-500">
+            No apps match “{search.trim()}”.
+          </p>
+        ) : null}
+        {visibleProducts.map((product) => (
           <div
             key={product.id}
             className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"

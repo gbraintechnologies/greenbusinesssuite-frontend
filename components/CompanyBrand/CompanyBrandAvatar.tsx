@@ -4,7 +4,7 @@ import Image from "next/image";
 import clsx from "clsx";
 import { useEffect, useState } from "react";
 import MeshSuiteMark from "@/public/icons/MeshSuiteMark";
-import { isDisplayableLogoUrl } from "@/hooks/useFileUpload";
+import { encodeLogoUrl, isDisplayableLogoUrl } from "@/hooks/useFileUpload";
 
 const sizeMap = {
   xs: "h-8 w-8 text-[10px] rounded-lg",
@@ -47,10 +47,11 @@ export default function CompanyBrandAvatar({
   const [imgFailed, setImgFailed] = useState(false);
   const sizeClass = sizeMap[size];
   const shapeClass = shape === "circle" ? "!rounded-full" : "";
-  const showImage = isDisplayableLogoUrl(logoUrl) && !imgFailed;
+  const resolvedLogo = logoUrl ? encodeLogoUrl(logoUrl) : logoUrl;
+  const showImage = isDisplayableLogoUrl(resolvedLogo) && !imgFailed;
   const isLocalPreview =
-    !!logoUrl &&
-    (logoUrl.startsWith("blob:") || logoUrl.startsWith("data:"));
+    !!resolvedLogo &&
+    (resolvedLogo.startsWith("blob:") || resolvedLogo.startsWith("data:"));
 
   useEffect(() => {
     setImgFailed(false);
@@ -69,14 +70,14 @@ export default function CompanyBrandAvatar({
         {isLocalPreview ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={logoUrl!}
+            src={resolvedLogo!}
             alt={name ? `${name} logo` : "Company logo"}
             className="h-full w-full object-contain p-1"
             onError={() => setImgFailed(true)}
           />
         ) : (
           <Image
-            src={logoUrl!}
+            src={resolvedLogo!}
             alt={name ? `${name} logo` : "Company logo"}
             fill
             className="object-contain p-1"

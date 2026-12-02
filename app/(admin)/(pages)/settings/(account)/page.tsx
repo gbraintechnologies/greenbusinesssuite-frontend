@@ -47,8 +47,13 @@ function normalizeUser(user: any) {
     firstName: user?.firstName ?? user?.first_name ?? "",
     lastName: user?.lastName ?? user?.last_name ?? "",
     email: user?.email ?? "",
-    phone: user?.phone ?? user?.phone_number ?? "",
-    status: user?.status ?? user?.user_status ?? "",
+    phone:
+      user?.phone ??
+      user?.phoneNumber ??
+      user?.phone_number ??
+      user?.mobile_phone_number ??
+      "",
+    status: user?.status ?? user?.userStatus ?? user?.user_status ?? "",
     avatar: pickAvatar(user),
     raw: user,
   };

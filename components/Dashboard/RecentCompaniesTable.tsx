@@ -101,9 +101,14 @@ export default function RecentCompaniesTable({
                     </span>
                   </td>
                   <td className="py-3 text-slate-500">
-                    {company.createdOn
-                      ? FormatDateShort(company.createdOn)
-                      : "—"}
+                    {(() => {
+                      const created =
+                        company.createdOn ||
+                        (company as { created_on?: string }).created_on ||
+                        (company as { updatedOn?: string }).updatedOn ||
+                        (company as { updated_on?: string }).updated_on;
+                      return created ? FormatDateShort(created) : "—";
+                    })()}
                   </td>
                 </tr>
               ))}

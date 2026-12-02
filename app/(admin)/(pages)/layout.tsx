@@ -15,6 +15,7 @@ import BuilderNav from "./forms/builder/FormTopNav";
 import useAdmin from "@/hooks/useAdmin";
 import useAuth from "@/hooks/useAuth";
 import { isPlatformAdmin } from "@/lib/platformRole";
+import { postLoginPath } from "@/lib/postLoginPath";
 
 //
 import { FormProvider } from "../../../contexts/FormContext";
@@ -22,6 +23,7 @@ import { FormProvider } from "../../../contexts/FormContext";
 // icons
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import {
+  FiCreditCard,
   FiGrid,
   FiSend,
   FiUsers,
@@ -58,7 +60,7 @@ export default function AdminLayout({
       return;
     }
     if (!platformAdmin) {
-      router.replace("/client");
+      router.replace(postLoginPath(admin ?? auth));
     }
   }, [sessionReady, isAuthenticated, platformAdmin, router]);
 
@@ -130,9 +132,36 @@ export default function AdminLayout({
       ],
     },
     {
-      name: "Clients",
+      name: "User management",
       icon: <FiUsers size={18} />,
       link: "/usermanagement",
+    },
+    {
+      name: "Payments & Billing",
+      icon: <FiCreditCard size={18} />,
+      link: null,
+      subNavigation: [
+        {
+          name: "Billing",
+          icon: null,
+          link: "/billing",
+        },
+        {
+          name: "Payments",
+          icon: null,
+          link: "/payments",
+        },
+        {
+          name: "Discounted Services",
+          icon: null,
+          link: "/discounted-services",
+        },
+        {
+          name: "Invoices",
+          icon: null,
+          link: "/invoices",
+        },
+      ],
     },
     {
       name: "Apps",
@@ -181,13 +210,13 @@ export default function AdminLayout({
       <SessionExpiredModal />
       {pathname.includes("auth") ? (
         <>{children}</>
+      ) : loading ? (
+        <div className="w-full min-h-[90vh] flex items-center justify-center">
+          <AiOutlineLoading3Quarters size={24} className="animate-spin" />
+        </div>
       ) : (
         <FormProvider>
-          {loading ? (
-            <div className="w-full min-h-[90vh] flex items-center justify-center">
-              <AiOutlineLoading3Quarters size={24} className="animate-spin" />
-            </div>
-          ) : (
+          {(
             // TWO LAYOUTS: NORMAL VIEW AND BUILDER VIEW
             <>
               {/* BUILDER VIEW */}

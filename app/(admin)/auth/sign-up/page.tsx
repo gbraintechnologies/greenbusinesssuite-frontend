@@ -16,15 +16,13 @@ import services from "@/services";
 import { toast } from "sonner";
 import { Button } from "@heroui/react";
 import type { SuiteProduct } from "@/lib/suiteProducts";
+import { strongPasswordField } from "@/lib/passwordPolicy";
 
 const schema = yup.object({
   firstName: yup.string().required("First name is required"),
   lastName: yup.string().required("Last name is required"),
   email: yup.string().email("Enter a valid email").required("Email is required"),
-  password: yup
-    .string()
-    .min(4, "Password must be at least 4 characters")
-    .required("Password is required"),
+  password: strongPasswordField(),
 });
 
 type FormValues = yup.InferType<typeof schema>;

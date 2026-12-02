@@ -24,6 +24,7 @@ import { GrMultimedia } from "react-icons/gr";
 import useAuth from "@/hooks/useAuth";
 import FormsNavIcon from "@/public/icons/FormsNavIcon";
 import useCompany from "@/hooks/useCompany";
+import { isCompanyAdmin } from "@/lib/postLoginPath";
 
 // components
 import Deactivated from "@/components/Deactivated/Deactivated";
@@ -47,6 +48,7 @@ export default function CompanyLayout(props: any) {
 
   const {
     companyAdmin,
+    addCompanyAdminData,
     companyBranding: company,
     company: companyInfo,
   } = useCompany();
@@ -58,12 +60,19 @@ export default function CompanyLayout(props: any) {
   // Redirect to login if not authenticated
   useEffect(() => {
     setLoading(true);
-    if (!Boolean(auth) || !Boolean(companyAdmin)) {
+    const signedInAdmin =
+      companyAdmin || (isCompanyAdmin(auth) ? auth : null);
+    if (!auth || !signedInAdmin) {
       router.push(`/${params?.tenantId}/auth`);
     } else {
-      // TODO:
-      // CHECK COMPANY ADMIN ROLE: 1
-      // clients with role 2 shouldn't access this dashboard
+      if (!companyAdmin && isCompanyAdmin(auth)) {
+        addCompanyAdminData({
+          ...auth,
+          first_name: auth?.firstName ?? auth?.first_name,
+          last_name: auth?.lastName ?? auth?.last_name,
+          role_name: auth?.roleName ?? auth?.role_name,
+        });
+      }
       setLoading(false);
     }
 

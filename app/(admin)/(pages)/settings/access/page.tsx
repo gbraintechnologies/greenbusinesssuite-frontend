@@ -31,13 +31,11 @@ function permissionLabel(item: any): string {
 }
 
 function authorityLabel(item: any): string {
-  return (
-    item?.authority ??
-    item?.roleName ??
-    item?.role_name ??
-    item?.name ??
-    (typeof item === "string" ? item : "Authority")
-  );
+  const raw =
+    typeof item === "string"
+      ? item
+      : item?.authority ?? item?.roleName ?? item?.role_name ?? item?.name ?? "Authority";
+  return String(raw).replace(/^ROLE_/, "");
 }
 
 function AccessPage() {
@@ -48,6 +46,7 @@ function AccessPage() {
   } = useQuery({
     queryKey: ["logged-in-user-permissions"],
     queryFn: services.getLoggedInUserPermissions(),
+    retry: false,
   });
 
   const {
@@ -57,6 +56,7 @@ function AccessPage() {
   } = useQuery({
     queryKey: ["logged-in-user-authorities"],
     queryFn: services.getLoggedInUserAuthorities(),
+    retry: false,
   });
 
   const {
@@ -65,6 +65,7 @@ function AccessPage() {
   } = useQuery({
     queryKey: ["logged-in-user"],
     queryFn: services.getLoggedInUser(),
+    retry: false,
   });
 
   const permissions = useMemo(
@@ -81,9 +82,7 @@ function AccessPage() {
     meData?.profiles?.[0]?.roleName ??
     meData?.roleName ??
     meData?.role_name ??
-    authorities[0]?.roleName ??
-    authorities[0]?.name ??
-    "—";
+    (authorities[0] ? authorityLabel(authorities[0]) : "—");
 
   const loading = permissionsLoading || authoritiesLoading || meLoading;
 
@@ -103,13 +102,13 @@ function AccessPage() {
         />
         <KpiCard
           label="Permissions"
-          value={formatNumber(permissions.length)}
+          value={permissionsError ? "—" : formatNumber(permissions.length)}
           isLoading={permissionsLoading}
           icon={<FiKey size={18} />}
         />
         <KpiCard
           label="Authorities"
-          value={formatNumber(authorities.length)}
+          value={authoritiesError ? "—" : formatNumber(authorities.length)}
           isLoading={authoritiesLoading}
           icon={<FiShield size={18} />}
         />

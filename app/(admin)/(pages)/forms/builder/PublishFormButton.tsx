@@ -10,6 +10,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { lowerCaseNoSpace } from "@/utils/LowerCaseNoSpace/LowerCaseNoSpace";
+import { publishedFormUrl } from "@/lib/publicServiceHref";
 
 // components
 import Modal from "@/components/Modal/Modal";
@@ -58,13 +59,11 @@ function PublishFormButton({
     // Private form
     let url = null;
 
-    if (form.isAnonymous) {
-      // PUBLIC FORM
-      url = `${window.location.origin}/${tenantId}/survey?f=${form?.id}&c=${form?.companyId}`;
-    } else {
-      // PRIVATE FORM
-      url = `${window.location.origin}/${tenantId}/invite-form?f=${form?.id}&c=${form?.companyId}`;
-    }
+    url = publishedFormUrl(form?.id, {
+      anonymous: Boolean(form.isAnonymous),
+      tenantId: String(tenantId),
+      companyId: form?.companyId,
+    });
 
     // update form with url then publish
     services

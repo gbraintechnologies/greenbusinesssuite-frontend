@@ -30,7 +30,7 @@ import toJoin from "@/utils/UnderScoreJoin/underScoreJoin";
 
 const schema = yup.object({
   id: yup.number().required(),
-  countryName: yup.string().required(),
+  countryName: yup.string().required("Country is required"),
   countryId: yup.number().required(),
   inputType: yup.string().required(),
   addressingScheme: yup

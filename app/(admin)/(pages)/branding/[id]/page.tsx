@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -93,23 +92,11 @@ export default function BrandingDetailPage() {
 
       <DashboardPanel title="Branding details">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-          {data.logo?.startsWith("http") ? (
-            <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <Image
-                src={data.logo}
-                alt={data.companyName || "logo"}
-                fill
-                className="object-contain p-2"
-                unoptimized
-              />
-            </div>
-          ) : (
-            <CompanyBrandAvatar
-              logoUrl={null}
-              name={data.companyName}
-              size="lg"
-            />
-          )}
+          <CompanyBrandAvatar
+            logoUrl={data.logo}
+            name={data.companyName}
+            size="lg"
+          />
 
           <dl className="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2">
             <div>

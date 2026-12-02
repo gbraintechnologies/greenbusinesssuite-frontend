@@ -40,18 +40,21 @@ export const FormProvider = ({ children }) => {
   // for syncing with the server
 
   useEffect(() => {
-    if (!isEmpty(form)) {
-      setForm((prev) => ({ ...prev, layout: formLayout }));
-      // update remote form too
-      updateRemoteForm({ ...form, layout: formLayout });
+    if (!form?.id) return;
+    if (
+      typeof window !== "undefined" &&
+      !window.location.pathname.includes("/forms/builder")
+    ) {
+      return;
     }
+    setForm((prev) => ({ ...prev, layout: formLayout }));
+    updateRemoteForm({ ...form, layout: formLayout });
   }, [formLayout]);
 
   // UPDATE REMOTE FORM FIRST
   const updateRemoteForm = (updatedForm) => {
-    // only when there's an active form selected
-    if (form != {}) {
-      services
+    if (!updatedForm?.id) return;
+    services
         .updateForm({ ...updatedForm, updatedOn: new Date() })
         .then((res) => {
           setForm(res.data);
@@ -75,7 +78,6 @@ export const FormProvider = ({ children }) => {
           // toast.error("Error occured");
           console.log("error updating remote form:", e);
         });
-    }
   };
 
   // form stuff

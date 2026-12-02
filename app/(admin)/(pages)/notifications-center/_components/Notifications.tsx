@@ -140,6 +140,8 @@ const Notifications: React.FC<Props> = ({
     enabled: Boolean(searchTerm) && type === "super-admin",
   });
 
+  const SMS_CHARACTER_LIMIT = 160;
+
   const filters: IFilter[] = [
     {
       id: 0,
@@ -150,6 +152,11 @@ const Notifications: React.FC<Props> = ({
       id: 1,
       name: "Email",
       value: "email",
+    },
+    {
+      id: 2,
+      name: "Web Push Notification",
+      value: "web-push",
     },
   ];
 
@@ -347,7 +354,11 @@ const Notifications: React.FC<Props> = ({
 
   // handle message text field change
   const handleMessageChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const value = e.target.value;
+    const limit = activeFilter.id === 0 ? SMS_CHARACTER_LIMIT : undefined;
+    const value =
+      limit != null && e.target.value.length > limit
+        ? e.target.value.slice(0, limit)
+        : e.target.value;
     setInputData((prev) => ({
       ...prev,
       message: value,
@@ -472,6 +483,16 @@ const Notifications: React.FC<Props> = ({
     // Check for message
     if (inputData?.message?.length < 3) {
       toast.error("Please enter a message to send");
+      return;
+    }
+
+    if (
+      activeFilter.id === 0 &&
+      inputData.message.length > SMS_CHARACTER_LIMIT
+    ) {
+      toast.error(
+        `SMS messages are limited to ${SMS_CHARACTER_LIMIT} characters`
+      );
       return;
     }
 
@@ -685,8 +706,9 @@ const Notifications: React.FC<Props> = ({
         });
     }
 
-    // EMAIL NOTIFICATION
-    if (activeFilter.id == 1) {
+    // EMAIL OR WEB PUSH
+    if (activeFilter.id == 1 || activeFilter.id == 2) {
+      const isWebPush = activeFilter.id == 2;
       if (inputData.subject?.length < 2) {
         toast.error("Please enter a subject...");
         return;
@@ -758,9 +780,11 @@ const Notifications: React.FC<Props> = ({
         isHtml: true,
       };
 
-      let loadingToast = toast.info("Sending email...");
+      let loadingToast = toast.info(
+        isWebPush ? "Sending web push..." : "Sending email..."
+      );
 
-      if (!!files?.length) {
+      if (!isWebPush && !!files?.length) {
         data = {
           ...data,
           fileName: files[0]?.name,
@@ -784,17 +808,25 @@ const Notifications: React.FC<Props> = ({
             onClose();
           });
       } else {
-        services
-          .sendEmail(data)
+        const send = isWebPush ? services.sendWebPush : services.sendEmail;
+        send(data)
           .then((res) => {
             toast.dismiss(loadingToast);
-            toast.success("Email sent successfully");
+            toast.success(
+              isWebPush
+                ? "Web push notification sent successfully"
+                : "Email sent successfully"
+            );
             onClose();
           })
           .catch((e) => {
             console.log("error", e);
             toast.dismiss();
-            toast.error("Error sending email");
+            toast.error(
+              isWebPush
+                ? "Error sending web push notification"
+                : "Error sending email"
+            );
             onClose();
           });
       }
@@ -847,10 +879,27 @@ const Notifications: React.FC<Props> = ({
               onChange={handleMessageChange}
               placeholder="Type message here"
               rows={6}
+              maxLength={
+                activeFilter.id === 0 && !isDisplayMode
+                  ? SMS_CHARACTER_LIMIT
+                  : undefined
+              }
               className={`text-sm ${isDisplayMode ? "fit-content" : ""}`}
               disabled={isDisplayMode}
               readOnly={isDisplayMode}
             />
+            {activeFilter.id === 0 && !isDisplayMode && (
+              <p
+                className={`mt-1 text-xs ${
+                  inputData.message.length >= SMS_CHARACTER_LIMIT
+                    ? "font-medium text-red-600"
+                    : "text-slate-500"
+                }`}
+              >
+                {inputData.message.length}/{SMS_CHARACTER_LIMIT} characters.
+                SMS messages cannot exceed {SMS_CHARACTER_LIMIT} characters.
+              </p>
+            )}
           </div>
 
           {isDisplayMode && notification?.fileName && (
@@ -912,7 +961,7 @@ const Notifications: React.FC<Props> = ({
             </div>
           )}
           {/* TODO: ADD SUPPORT FOR EMAIL FILES When enabled by backend */}
-          {!(activeFilter?.id == 0) && !isDisplayMode && (
+          {activeFilter?.id == 1 && !isDisplayMode && (
             <div>
               <label className="text-xs mb-1 font-normal text-slate-700">
                 Add File Attachment

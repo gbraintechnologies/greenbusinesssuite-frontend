@@ -169,7 +169,7 @@ const Profile = ({
                 {/* TAX AND BANK INFORMATION */}
 
                 <div className="mt-5">
-                  <h4 className="header-4">Tax & Bank Infomration</h4>
+                  <h4 className="header-4">Tax & Bank Information</h4>
                   <Border hasTopBottomMargin={false} />
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">

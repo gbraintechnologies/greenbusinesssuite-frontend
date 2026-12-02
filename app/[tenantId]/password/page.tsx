@@ -8,6 +8,7 @@ import React, { useEffect, useState, use } from "react";
 import { toast } from "sonner";
 import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai";
 import * as yup from "yup";
+import { strongPasswordField } from "@/lib/passwordPolicy";
 import CompanyThemedButton from "@/components/Buttons/CompanyThemedButton";
 import CompanyLogo from "@/components/ThemeLogo/CompanyLogo";
 
@@ -35,10 +36,7 @@ const page = (props: any) => {
   };
 
   const schema = yup.object({
-    password: yup
-      .string()
-      .min(4, "Password must be at least 4 characters")
-      .required("Password is required"),
+    password: strongPasswordField(),
     confirmPassword: yup
       .string()
       .oneOf([yup.ref("password")], "Passwords must match")

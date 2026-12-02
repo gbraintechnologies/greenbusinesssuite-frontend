@@ -2,7 +2,6 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { FiEdit2, FiEye, FiPlus, FiTrash2 } from "react-icons/fi";
@@ -123,23 +122,11 @@ function BrandingPage() {
                   >
                     <td className="py-4 pr-3">
                       <div className="flex min-w-0 items-center gap-3">
-                        {item.logo?.startsWith("http") ? (
-                          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
-                            <Image
-                              src={item.logo}
-                              alt={item.companyName || "logo"}
-                              fill
-                              className="object-contain p-0.5"
-                              unoptimized
-                            />
-                          </div>
-                        ) : (
-                          <CompanyBrandAvatar
-                            logoUrl={null}
-                            name={item.companyName}
-                            size="sm"
-                          />
-                        )}
+                        <CompanyBrandAvatar
+                          logoUrl={item.logo}
+                          name={item.companyName}
+                          size="sm"
+                        />
                         <p className="truncate font-semibold text-slate-900">
                           {item.companyName || "—"}
                         </p>

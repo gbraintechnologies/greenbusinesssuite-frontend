@@ -32,19 +32,11 @@ export const getLoggedInUserPermissions = () => {
     authApi.get(`/users/me/permissions`).then((res) => res.data);
 };
 
-export const createRole = ({ name, description }: any) => {
+export const createRole = ({ name, description, permissions }: any) => {
   return authApi.post("/roles/permission/create", {
     roleName: name,
     description: description,
-    permissions: [
-      {
-        id: 25,
-        name: "user:read",
-        module: "user",
-        action: "read",
-        subModule: null,
-      },
-    ],
+    permissions: permissions ?? [],
   });
 };
 

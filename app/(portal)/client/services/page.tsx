@@ -9,6 +9,7 @@ import services from "@/services";
 import useUser from "@/hooks/useUser";
 import LoadingIcon from "@/components/LoadingIcon/LoadingIcon";
 import StatsBlock from "@/components/StatsBlock/StatsBlock";
+import { publicServiceHref } from "@/lib/publicServiceHref";
 
 function formList(payload: any) {
   if (Array.isArray(payload)) return payload;
@@ -17,15 +18,7 @@ function formList(payload: any) {
 }
 
 function formHref(form: any) {
-  const url = String(form?.url ?? "").trim();
-  if (
-    url.startsWith("http://") ||
-    url.startsWith("https://") ||
-    url.startsWith("/")
-  ) {
-    return url;
-  }
-  return `/f/${form.id}`;
+  return publicServiceHref(form);
 }
 
 export default function ClientServicesPage() {

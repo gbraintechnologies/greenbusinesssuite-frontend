@@ -16,14 +16,16 @@ import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import SuccessIcon from "@/public/icons/SuccessIcon";
 import { useSearchParams } from "next/navigation";
 import services from "@/services";
+import { strongPasswordField } from "@/lib/passwordPolicy";
 
 const schema = yup.object({
   user_id: yup.number(),
-  new_password: yup.string().min(4, "Password must be at least 4 characters"),
+  new_password: strongPasswordField("Password is required"),
   current_password: yup.string(),
   confirm_password: yup
     .string()
-    .min(4, "Password must be at least 4 characters"),
+    .oneOf([yup.ref("new_password")], "Passwords do not match")
+    .required("Confirm your new password"),
 });
 
 function CreatePassword() {

@@ -79,6 +79,37 @@ export function isDisplayableLogoUrl(url?: string | null): boolean {
   );
 }
 
+/**
+ * Encodes path segments so names like "A&N Foods.png" are not split on "&".
+ */
+export function encodeLogoUrl(url: string) {
+  const trimmed = url.trim();
+  if (
+    trimmed.startsWith("blob:") ||
+    trimmed.startsWith("data:") ||
+    trimmed.startsWith("/")
+  ) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    parsed.pathname = parsed.pathname
+      .split("/")
+      .map((segment) => {
+        if (!segment) return segment;
+        try {
+          return encodeURIComponent(decodeURIComponent(segment));
+        } catch {
+          return encodeURIComponent(segment);
+        }
+      })
+      .join("/");
+    return parsed.toString();
+  } catch {
+    return trimmed;
+  }
+}
+
 /** Safe to persist to the API (never blob/data or object junk). */
 export function isPersistableLogoUrl(url?: string | null): boolean {
   if (!url || typeof url !== "string" || isJunkLogoString(url)) return false;

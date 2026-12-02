@@ -1,6 +1,6 @@
 "use client";
 
-import { Form, Formik } from "formik";
+import { Field, Form, Formik } from "formik";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import * as Yup from "yup";
@@ -12,7 +12,7 @@ import "./index.css";
 import FormikControl from "@/components/Formik/FormikControl";
 import { getStyles } from "@/components/Formik/formHelpers";
 import { IoIosArrowBack } from "react-icons/io";
-import { Button } from "@heroui/react";
+import { RequiredMarker, ShowError } from "@/components/Formik/formHelpers";
 import Border from "@/components/Border/Border";
 
 const CreateCompany = () => {
@@ -36,6 +36,12 @@ const CreateCompany = () => {
     ),
     description: Yup.string().required("Company description is required"),
     primaryCurrency: Yup.string().required("Currency is required"),
+    adminFirstName: Yup.string().required("Admin first name is required"),
+    adminLastName: Yup.string().required("Admin last name is required"),
+    adminEmail: Yup.string().email().required("Admin email is required"),
+    adminPhone: Yup.string().required("Admin phone number is required"),
+    country: Yup.string().required("Country is required"),
+    region: Yup.string().required("Region is required"),
   });
 
   const initialValues: any = {
@@ -52,32 +58,57 @@ const CreateCompany = () => {
     companyBankName: "",
     taxId: "",
     primaryCurrency: "",
+    adminFirstName: "",
+    adminLastName: "",
+    adminEmail: "",
+    adminPhone: "",
+    country: "",
+    region: "",
+    brandColor: "#0F766E",
+    logoUrl: "",
   };
 
-  const createCompany = (values: any, reset: any) => {
+  const createCompany = async (values: any, reset: any) => {
     setSubmitting(true);
 
-    services
-      .createCompany({
-        data: { ...values, status: "ACTIVE" },
-      })
-      .then((res) => {
-        const identifier =
-          res?.data?.companyIdentifier ?? res?.data?.company_identifier;
-        toast.success(
-          identifier
-            ? `Company created. ID: ${identifier}. Registration email sent to the primary contact.`
-            : (res?.data?.message ?? "Company created successfully")
-        );
-        reset();
-        setSubmitting(false);
-        router.push(`/company-setup/profile?id=${res?.data?.id}`);
-      })
-      .catch((e) => {
-        setSubmitting(false);
-        console.log("error creating", e);
-        toast.error("Error creating company");
+    try {
+      const res = await services.createCompany({
+        data: {
+          ...values,
+          status: "ACTIVE",
+          companyLogo: values.logoUrl || "",
+        },
       });
+      const identifier =
+        res?.data?.companyIdentifier ?? res?.data?.company_identifier;
+      const companyId = res?.data?.id;
+      if (companyId && identifier && (values.brandColor || values.logoUrl)) {
+        await services.createCompanyBranding(
+          companyId,
+          identifier,
+          values.logoUrl || "",
+          values.brandColor || "#0F766E",
+          values.companyName
+        );
+      }
+      toast.success(
+        identifier
+          ? `Company created. ID: ${identifier}. Registration email sent to the company admin.`
+          : (res?.data?.message ?? "Company created successfully")
+      );
+      reset();
+      router.push(`/company-setup/profile?id=${companyId}`);
+    } catch (e: any) {
+      console.log("error creating", e);
+      const message = e?.response?.data?.message ?? e?.response?.data;
+      toast.error(
+        typeof message === "string" && message
+          ? message
+          : "Error creating company"
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -90,7 +121,7 @@ const CreateCompany = () => {
         }}
         validationSchema={companySchema}
       >
-        {({ errors, values }) => (
+        {({ errors, validateForm, setTouched, submitForm }) => (
           <Form>
             <div className="w-full text-primary-dark  flex justify-between items-center">
               <div className="flex items-center gap-3">
@@ -102,14 +133,29 @@ const CreateCompany = () => {
                 </div>
                 <h3 className="font-semibold text-xl">Create New Company</h3>
               </div>
-              <Button
-                isDisabled={submitting}
-                isLoading={submitting}
-                type="submit"
-                color="primary"
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={async () => {
+                  const formErrors = await validateForm();
+                  setTouched(
+                    Object.keys(initialValues).reduce(
+                      (touched, key) => ({ ...touched, [key]: true }),
+                      {}
+                    ),
+                    true
+                  );
+                  const firstError = Object.values(formErrors)[0];
+                  if (firstError) {
+                    toast.error(String(firstError));
+                    return;
+                  }
+                  submitForm();
+                }}
+                className="rounded-xl bg-primary-green px-4 py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Create Company
-              </Button>{" "}
+                {submitting ? "Creating..." : "Create Company"}
+              </button>
             </div>
             <div className="flex flex-col mt-10">
               <h4 className="header-4">Company Information</h4>
@@ -199,7 +245,7 @@ const CreateCompany = () => {
               {/* TAX AND BANK INFORMATION */}
 
               <div className="mt-5">
-                <h4 className="header-4">Tax & Bank Infomration</h4>
+                <h4 className="header-4">Tax & Bank Information</h4>
                 <Border hasTopBottomMargin={false} />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
@@ -210,26 +256,119 @@ const CreateCompany = () => {
                   label="Company Bank Name"
                   name="companyBankName"
                 />
-                <FormikControl
-                  style={getStyles(errors, "primaryCurrency")}
-                  control="select"
-                  options={[
-                    { key: "GHC", value: "GHC" },
-                    { key: "USD", value: "USD" },
-                    { key: "JPY", value: "JPY" },
-                    { key: "EUR", value: "EUR" },
-                    { key: "GBP", value: "GBP" },
-                  ]}
-                  type="text"
-                  label="Currency"
-                  name="primaryCurrency"
-                />
+                <div className="holderStyle">
+                  <label htmlFor="primaryCurrency" className="labelStyle">
+                    Currency <RequiredMarker />
+                  </label>
+                  <Field
+                    as="select"
+                    id="primaryCurrency"
+                    name="primaryCurrency"
+                    className="inputStyle w-full"
+                    style={getStyles(errors, "primaryCurrency")}
+                  >
+                    <option value="">Select currency</option>
+                    <option value="GHC">GHC</option>
+                    <option value="USD">USD</option>
+                    <option value="JPY">JPY</option>
+                    <option value="EUR">EUR</option>
+                    <option value="GBP">GBP</option>
+                  </Field>
+                  <ShowError name="primaryCurrency" />
+                </div>
                 <FormikControl
                   style={getStyles(errors, "taxId")}
                   control="input"
                   type="text"
                   label="Tax ID"
                   name="taxId"
+                />
+              </div>
+
+              <div className="mt-5">
+                <h4 className="header-4">Company Admin Info</h4>
+                <Border hasTopBottomMargin={false} />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+                <FormikControl
+                  style={getStyles(errors, "adminFirstName")}
+                  control="input"
+                  type="text"
+                  isRequired
+                  label="Admin first name"
+                  name="adminFirstName"
+                />
+                <FormikControl
+                  style={getStyles(errors, "adminLastName")}
+                  control="input"
+                  type="text"
+                  isRequired
+                  label="Admin last name"
+                  name="adminLastName"
+                />
+                <FormikControl
+                  style={getStyles(errors, "adminEmail")}
+                  control="input"
+                  type="text"
+                  isRequired
+                  label="Admin email"
+                  name="adminEmail"
+                />
+                <FormikControl
+                  style={getStyles(errors, "adminPhone")}
+                  control="input"
+                  type="text"
+                  isRequired
+                  label="Admin phone"
+                  name="adminPhone"
+                />
+              </div>
+
+              <div className="mt-5">
+                <h4 className="header-4">Jurisdiction</h4>
+                <Border hasTopBottomMargin={false} />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+                <FormikControl
+                  style={getStyles(errors, "country")}
+                  control="input"
+                  type="text"
+                  isRequired
+                  label="Country"
+                  name="country"
+                  placeholder="Country"
+                />
+                <FormikControl
+                  style={getStyles(errors, "region")}
+                  control="input"
+                  type="text"
+                  isRequired
+                  label="Region"
+                  name="region"
+                  placeholder="Region or state"
+                />
+              </div>
+
+              <div className="mt-5">
+                <h4 className="header-4">Branding</h4>
+                <Border hasTopBottomMargin={false} />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+                <FormikControl
+                  style={getStyles(errors, "logoUrl")}
+                  control="input"
+                  type="text"
+                  label="Logo URL"
+                  name="logoUrl"
+                  placeholder="https://..."
+                />
+                <FormikControl
+                  style={getStyles(errors, "brandColor")}
+                  control="input"
+                  type="text"
+                  label="Brand color"
+                  name="brandColor"
+                  placeholder="#0F766E"
                 />
               </div>
             </div>
