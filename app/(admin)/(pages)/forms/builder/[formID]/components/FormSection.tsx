@@ -19,7 +19,7 @@ import removeIds from "@/utils/RemoveIds/RemoveIds";
 import { toast } from "sonner";
 import Modal from "@/components/Modal/HeroModal";
 import { Button, Input, Textarea, useDisclosure } from "@heroui/react";
-import { MdOutlineModeEditOutline } from "react-icons/md";
+import { MdDragIndicator, MdOutlineModeEditOutline } from "react-icons/md";
 
 function FormSection({ section, activeTab, setActiveTab, refetch }: any) {
   const { form, addFormSection, updateFormSectionsOrdering } = useForm();
@@ -58,6 +58,33 @@ function FormSection({ section, activeTab, setActiveTab, refetch }: any) {
   const { removeSection, updateSection } = useForm();
 
   const [showSectionActions, setShowSectionActions] = useState(false);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+
+  const visibleFields = (localSection?.formFields ?? [])
+    .filter((item: any) => !item.isDeleted)
+    .slice()
+    .sort(
+      (a: any, b: any) => (a?.ordering ?? 0) - (b?.ordering ?? 0)
+    );
+
+  const reorderFields = (from: number | null, to: number) => {
+    if (from === null || from === to) return;
+    const next = [...visibleFields];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    const reordered = next.map((field: any, index: number) => ({
+      ...field,
+      ordering: index,
+    }));
+    const deleted = (localSection?.formFields ?? []).filter(
+      (field: any) => field.isDeleted
+    );
+    updateSection({
+      ...localSection,
+      formFields: [...reordered, ...deleted],
+    });
+    toast.success("Field order updated");
+  };
 
   const handleDelete = () => {
     removeSection(section);
@@ -189,32 +216,75 @@ function FormSection({ section, activeTab, setActiveTab, refetch }: any) {
         {/* FORM FIELDS */}
         {localSection?.isTable ? (
           <div className="flex flex-row gap-1 overflow-x-auto">
-            {localSection?.formFields
-              ?.filter((item: any) => !item.isDeleted)
-              .map((field: any) => {
+            {visibleFields.map((field: any, idx: number) => {
                 return (
-                  <FormField
-                    activeTab={activeTab}
-                    setActiveTab={setActiveTab}
-                    section={section}
-                    field={field}
-                  />
+                  <div
+                    key={field?.id ?? idx}
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={() => {
+                      reorderFields(dragIndex, idx);
+                      setDragIndex(null);
+                    }}
+                    className="relative min-w-0"
+                  >
+                    <button
+                      type="button"
+                      draggable
+                      aria-label="Drag to reorder field"
+                      title="Drag to reorder"
+                      onDragStart={(event) => {
+                        event.stopPropagation();
+                        setDragIndex(idx);
+                      }}
+                      className="absolute left-0 top-1 z-10 cursor-grab text-slate-400 active:cursor-grabbing"
+                    >
+                      <MdDragIndicator size={18} />
+                    </button>
+                    <FormField
+                      activeTab={activeTab}
+                      setActiveTab={setActiveTab}
+                      section={section}
+                      field={field}
+                    />
+                  </div>
                 );
               })}
           </div>
         ) : (
           <div className="builder-fields-grid grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">
-            {localSection?.formFields
-              ?.filter((item: any) => !item.isDeleted)
-              .map((field: any, idx: any) => {
+            {visibleFields.map((field: any, idx: number) => {
                 return (
-                  <FormField
-                    key={idx}
-                    activeTab={activeTab}
-                    setActiveTab={setActiveTab}
-                    section={section}
-                    field={field}
-                  />
+                  <div
+                    key={field?.id ?? idx}
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={() => {
+                      reorderFields(dragIndex, idx);
+                      setDragIndex(null);
+                    }}
+                    className={`${
+                      field?.horizontalAlign ? "col-span-1" : "sm:col-span-2"
+                    } group relative`}
+                  >
+                    <button
+                      type="button"
+                      draggable
+                      aria-label="Drag to reorder field"
+                      title="Drag to reorder"
+                      onDragStart={(event) => {
+                        event.stopPropagation();
+                        setDragIndex(idx);
+                      }}
+                      className="absolute left-1 top-2 z-10 cursor-grab text-slate-400 active:cursor-grabbing"
+                    >
+                      <MdDragIndicator size={18} />
+                    </button>
+                    <FormField
+                      activeTab={activeTab}
+                      setActiveTab={setActiveTab}
+                      section={section}
+                      field={field}
+                    />
+                  </div>
                 );
               })}
           </div>

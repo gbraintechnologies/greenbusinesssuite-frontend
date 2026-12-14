@@ -171,6 +171,11 @@ export const FormProvider = ({ children }) => {
     updateRemoteForm({ ...form, serviceCategory });
   };
 
+  const updateThumbnail = (thumbnailUrl) => {
+    setForm((prev) => ({ ...prev, thumbnailUrl }));
+    updateRemoteForm({ ...form, thumbnailUrl });
+  };
+
   const updateFormSectionsOrdering = (sections) => {
     setIsFormUpdating(true);
     updateRemoteForm({
@@ -313,6 +318,7 @@ export const FormProvider = ({ children }) => {
         updateIsTemplate,
         updateDeadline,
         updateServiceCategory,
+        updateThumbnail,
       }}
     >
       {children}

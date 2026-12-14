@@ -111,9 +111,17 @@ function FormCard({ form, onClick, addFormResponses = false }: Props) {
           }
           className="relative flex h-24 w-full overflow-hidden rounded-t-xl bg-gradient-to-br from-emerald-950 to-gray-900 sm:h-[10rem] sm:rounded-t-lg"
         >
-          <div className="pointer-events-none absolute left-1/2 top-[35%] -translate-x-1/2 scale-100 opacity-10 sm:scale-150">
-            <FormPreviewIcon />
-          </div>
+          {form?.thumbnailUrl ? (
+            <img
+              src={form.thumbnailUrl}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            <div className="pointer-events-none absolute left-1/2 top-[35%] -translate-x-1/2 scale-100 opacity-10 sm:scale-150">
+              <FormPreviewIcon />
+            </div>
+          )}
           <div className="absolute inset-x-2 top-1.5 z-10 flex max-w-[calc(100%-1rem)] flex-wrap gap-1 sm:inset-x-3 sm:top-2 sm:gap-1.5">
             <span
               className={`inline-flex max-w-full min-w-0 items-center gap-0.5 truncate rounded-full px-1.5 py-0.5 text-[9px] font-medium text-white sm:gap-1 sm:px-3 sm:py-1 sm:text-[11px] sm:font-normal ${

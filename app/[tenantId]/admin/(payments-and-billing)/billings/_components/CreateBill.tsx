@@ -23,6 +23,10 @@ function CreateBill({ onClose }: { onClose: any }) {
     "border border-gray-300 rounded-lg p-2 w-full disabled:bg-gray-100 disabled:cursor-not-allowed";
 
   const { companyBranding: companyData } = useCompany();
+  const companyId =
+    companyData?.companyId ??
+    companyData?.company_id ??
+    (companyData?.brandingId ? null : companyData?.id);
 
   //pagination
   const [page, setPage] = useState(0);
@@ -42,8 +46,9 @@ function CreateBill({ onClose }: { onClose: any }) {
   const status = ["Active", "Inactive"];
 
   const { data: forms, isLoading } = useQuery({
-    queryKey: ["get company forms for ", Number(companyData?.id), page, limit],
-    queryFn: services.getFormsByCompanyId(companyData?.id, page, limit),
+    queryKey: ["get company forms for ", Number(companyId), page, limit],
+    queryFn: services.getFormsByCompanyId(companyId, page, limit),
+    enabled: Boolean(companyId),
   });
 
   const [loading, setLoading] = useState(false);

@@ -3,6 +3,7 @@ import React, { useState } from "react";
 
 // icons
 import { HiOutlineUser } from "react-icons/hi2";
+import { BsArrowLeft } from "react-icons/bs";
 import { GoShieldLock } from "react-icons/go";
 import { FiMapPin } from "react-icons/fi";
 import { AiOutlineLogout } from "react-icons/ai";
@@ -46,6 +47,13 @@ function SettingsSideNav({ tenantId }: any) {
 
   return (
     <aside className="w-[20rem] sticky   px-5 p-2">
+      <Link
+        href={`/${tenantId}/admin`}
+        className="mb-6 inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm text-gray-600 shadow"
+      >
+        <BsArrowLeft size={18} />
+        Back
+      </Link>
       {/* USER INFORMATION & PICTURE */}
       <div className="flex gap-3 items-center mb-5">
         <div className="flex items-center">

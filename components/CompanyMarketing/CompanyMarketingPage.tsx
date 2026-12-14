@@ -87,7 +87,7 @@ export default function CompanyMarketingPage({
     return () => cancelAnimationFrame(id);
   }, []);
 
-  const returnTo = `/${tenantId}/client/dashboard`;
+  const returnTo = "/client/dashboard";
   // Green account (platform) login — not company admin auth
   const loginHref = `/auth?redirect=${encodeURIComponent(returnTo)}&from=${encodeURIComponent(tenantId)}`;
   const signUpHref = `/auth/sign-up?redirect=${encodeURIComponent(returnTo)}&from=${encodeURIComponent(tenantId)}`;

@@ -60,12 +60,13 @@ export default function CompanyLayout(props: any) {
   // Redirect to login if not authenticated
   useEffect(() => {
     setLoading(true);
-    const signedInAdmin =
-      companyAdmin || (isCompanyAdmin(auth) ? auth : null);
-    if (!auth || !signedInAdmin) {
+    const signedInAdmin = isCompanyAdmin(auth) ? auth : null;
+    if (!auth?.accessToken && !auth?.access_token) {
       router.push(`/${params?.tenantId}/auth`);
+    } else if (!signedInAdmin) {
+      router.replace("/client/dashboard");
     } else {
-      if (!companyAdmin && isCompanyAdmin(auth)) {
+      if (!companyAdmin || companyAdmin?.email !== auth?.email) {
         addCompanyAdminData({
           ...auth,
           first_name: auth?.firstName ?? auth?.first_name,
@@ -243,6 +244,7 @@ export default function CompanyLayout(props: any) {
             <div className="mt-[3.5rem] flex min-h-[calc(100vh-3.5rem)] flex-row">
               {!pathname.includes("settings") && (
                 <SideNav
+                  helpAudience="company"
                   thirdPartyApps={thirdPartyApps}
                   navigation={navigation}
                   homeHref={

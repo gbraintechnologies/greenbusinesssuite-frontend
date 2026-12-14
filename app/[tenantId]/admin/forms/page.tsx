@@ -21,6 +21,10 @@ import ItemsPerPageSelector from "@/components/Pagination/ItemsPerPageSelector";
 
 function CompanyForms() {
   const { companyBranding: companyData } = useCompany();
+  const companyId =
+    companyData?.companyId ??
+    companyData?.company_id ??
+    (companyData?.brandingId ? null : companyData?.id);
 
   //pagination
   const [page, setPage] = useState(0);
@@ -34,17 +38,18 @@ function CompanyForms() {
   const { data: forms, isLoading: isFormsLoading } = useQuery({
     queryKey: [
       "get company forms for ",
-      Number(companyData?.id),
+      Number(companyId),
       page,
       limit,
       selectedTimeline?.value,
     ],
     queryFn: services.getFormsByCompanyId(
-      companyData?.id,
+      companyId,
       page,
       limit,
       selectedTimeline?.value
     ),
+    enabled: Boolean(companyId),
   });
 
   return (
@@ -61,7 +66,7 @@ function CompanyForms() {
       />
 
       <div className="mt-5">
-        {isFormsLoading ? (
+        {isFormsLoading || (!companyId && !companyData) ? (
           <div className="flex h-[20rem] items-center justify-center">
             <div>
               <LoadingIcon />

@@ -159,11 +159,11 @@ function CompanyAdminAuth(props: any) {
         }
 
         addUserData(sessionUser);
-        if (Boolean(redirectTo)) {
+        if (redirectTo) {
           router.push(`/${tenantId}/invite-form?f=${formId}&c=${companyName}`);
           return;
         }
-        router.push(`/${tenantId}/client/dashboard`);
+        router.push("/client/dashboard");
       }
     } catch (error) {
       // @ts-ignore

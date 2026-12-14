@@ -9,8 +9,9 @@ import { updateUser } from "@/services/features/authService";
 import { toast } from "sonner";
 
 import Modal from "@/components/Modal/Modal";
-import { useRouter } from "next/navigation";
-
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { BsArrowLeft } from "react-icons/bs";
 import useUser from "@/hooks/useUser";
 
 //
@@ -28,6 +29,10 @@ const schema = yup.object({
 
 function Account() {
   const { user, removeUser } = useUser();
+  const pathname = usePathname();
+  const tenant = pathname.split("/").filter(Boolean)[0];
+  const backHref =
+    tenant && tenant !== "client" ? `/${tenant}/client/dashboard` : "/client/dashboard";
 
   type typeOfSchema = yup.InferType<typeof schema>;
   const router = useRouter();
@@ -78,6 +83,13 @@ function Account() {
     <>
       <div className="">
         <div>
+          <Link
+            href={backHref}
+            className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+          >
+            <BsArrowLeft />
+            Back
+          </Link>
           <h4 className="font-bold text-lg">Settings and Profile Management</h4>
         </div>
         <div style={{ display: "flex", justifyContent: "center" }}>

@@ -15,7 +15,7 @@ import BuilderNav from "./forms/builder/FormTopNav";
 import useAdmin from "@/hooks/useAdmin";
 import useAuth from "@/hooks/useAuth";
 import { isPlatformAdmin } from "@/lib/platformRole";
-import { postLoginPath } from "@/lib/postLoginPath";
+import { postLoginPath, sessionForRouting } from "@/lib/postLoginPath";
 
 //
 import { FormProvider } from "../../../contexts/FormContext";
@@ -48,7 +48,8 @@ export default function AdminLayout({
   const sessionReady = Boolean(adminHydrated && authHydrated);
   const accessToken = auth?.accessToken ?? auth?.access_token;
   const isAuthenticated = Boolean(accessToken);
-  const platformAdmin = isPlatformAdmin(admin ?? auth);
+  const session = sessionForRouting(auth, admin);
+  const platformAdmin = isPlatformAdmin(session);
 
   // Wait for localStorage hydration, then redirect if unauthenticated.
   // Auth is client-only (no middleware), so we must not paint the dashboard
@@ -60,7 +61,7 @@ export default function AdminLayout({
       return;
     }
     if (!platformAdmin) {
-      router.replace(postLoginPath(admin ?? auth));
+      router.replace(postLoginPath(sessionForRouting(auth, admin)));
     }
   }, [sessionReady, isAuthenticated, platformAdmin, router]);
 
@@ -235,6 +236,7 @@ export default function AdminLayout({
                     <div className="mt-[3.5rem] flex min-h-[calc(100vh-3.5rem)] flex-row">
                       {!pathname.includes("settings") && (
                         <SideNav
+                          helpAudience="superadmin"
                           thirdPartyApps={thirdPartyApps}
                           navigation={navigation}
                         />

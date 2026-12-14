@@ -32,6 +32,7 @@ import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import AddressValues from "./AddressValues";
 import { capitalize } from "@/utils/Capitalize/capitalize";
+import { defaultFormElements } from "@/components/FormElements/FormElements";
 
 function FieldOptions({ refetch }: any) {
   const { activeField, updateActiveField, form } = useForm();
@@ -97,10 +98,64 @@ function FieldOptions({ refetch }: any) {
       horizontalAlign,
     } = localField;
 
+    const matchedElement =
+      defaultFormElements.find(
+        (element) =>
+          element.properties.fieldDataType === fieldDataType &&
+          (element.properties.label === label ||
+            element.name === localField?.name ||
+            element.properties.name === localField?.name)
+      ) ||
+      defaultFormElements.find(
+        (element) => element.properties.fieldDataType === fieldDataType
+      );
+
+    const switchFieldType = (elementName: string) => {
+      const element = defaultFormElements.find(
+        (item) => item.name === elementName
+      );
+      if (!element) return;
+      const nextField = {
+        ...localField,
+        ...element.properties,
+        id: localField.id,
+        label: localField.label || element.properties.label,
+        name: localField.name || element.properties.name,
+        ordering: localField.ordering,
+        isMandatory: localField.isMandatory,
+        horizontalAlign: localField.horizontalAlign,
+        fieldDataType: element.properties.fieldDataType,
+        choiceValue: element.properties.choiceValue ?? [],
+      };
+      setLocalField(nextField);
+      updateActiveField(activeField.section, nextField);
+    };
+
+    const fieldTypeControl = (
+      <div className="mt-4 rounded-lg bg-[#F8FAFC] px-5 py-3">
+        <label className={labelStyle}>Field type</label>
+        <select
+          className={`${inputStyle} mt-2 w-full bg-white`}
+          value={matchedElement?.name ?? ""}
+          onChange={(event) => switchFieldType(event.target.value)}
+        >
+          {defaultFormElements.map((element) => (
+            <option key={element.name} value={element.name}>
+              {element.name}
+            </option>
+          ))}
+        </select>
+        <p className="mt-1 text-xs text-slate-500">
+          Switch this element to another type, such as Date or Address.
+        </p>
+      </div>
+    );
+
     // address input
     if (fieldDataType === "address") {
       return (
         <div className="bg-white  pb-[25rem] h-screen no-scrollbar  overflow-y-scroll  p-3">
+          {fieldTypeControl}
           {/* REQUIRED FIELD OR NOT */}
           <div className="bg-[#F8FAFC] py-3 mt-8 px-5  rounded-lg flex gap-3 items-center justify-between">
             <p className="font-medium text-base">Required field</p>{" "}
@@ -401,6 +456,7 @@ function FieldOptions({ refetch }: any) {
 
     return (
       <div className="bg-white  pb-[25rem] h-screen no-scrollbar  overflow-y-scroll  p-3">
+        {fieldTypeControl}
         {/* REQUIRED FIELD OR NOT */}
         <div className="bg-[#F8FAFC] py-3 mt-8 px-5  rounded-lg flex gap-3 items-center justify-between">
           <p className="font-medium text-base">Required field</p>{" "}

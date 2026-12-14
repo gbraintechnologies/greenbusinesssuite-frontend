@@ -10,7 +10,7 @@ import { updateUser } from "@/services/features/authService";
 import { toast } from "sonner";
 import { RiArrowDropDownLine } from "react-icons/ri";
 import Modal from "@/components/Modal/Modal";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import Image from "next/image";
 
 //
@@ -18,6 +18,8 @@ import Image from "next/image";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import useCompany from "@/hooks/useCompany";
 import CompanyThemedButton from "@/components/Buttons/CompanyThemedButton";
+import Link from "next/link";
+import { BsArrowLeft } from "react-icons/bs";
 
 const schema = yup.object({
   id: yup.number(),
@@ -34,6 +36,8 @@ function Account() {
   const { companyAdmin, removeCompanyAdmin } = useCompany();
   type typeOfSchema = yup.InferType<typeof schema>;
   const router = useRouter();
+  const params = useParams();
+  const tenantId = String(params?.tenantId ?? "");
   const [showCancelModal, setShowCancelModal] = useState(false);
 
   const {
@@ -82,6 +86,13 @@ function Account() {
       <>
         <div>
           <div>
+            <Link
+              href={tenantId ? `/${tenantId}/admin` : "/auth"}
+              className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+            >
+              <BsArrowLeft />
+              Back
+            </Link>
             <h4 className="font-bold text-lg">
               Settings and Profile Management
             </h4>

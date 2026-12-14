@@ -20,6 +20,7 @@ export type NavItem = {
 type SideNavProps = {
   navigation: NavItem[];
   type?: "normal" | "client";
+  helpAudience?: "superadmin" | "company" | "client";
   thirdPartyApps?: NavItem[];
   homeHref?: string;
   brandTitle?: string;
@@ -222,6 +223,7 @@ function NavGroup({
 function SideNav({
   navigation,
   type = "normal",
+  helpAudience,
   thirdPartyApps = [],
   homeHref,
   brandTitle,
@@ -345,7 +347,11 @@ function SideNav({
 
           {/* Footer stays with the menu — no separate scroll */}
           <div className="mt-auto pt-3">
-            <HelpWidget />
+            <HelpWidget
+              audience={
+                type === "client" ? "client" : helpAudience
+              }
+            />
           </div>
         </nav>
       </aside>

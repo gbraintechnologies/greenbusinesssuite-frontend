@@ -17,6 +17,7 @@ import useForm from "@/hooks/useForm";
 // views
 import Builder from "./views/Builder";
 import Connect from "./views/Connect";
+import FormTemplates from "./views/FormTemplates";
 
 //
 import GeneralFormSettings from "./components/GeneralFormSettings";
@@ -70,7 +71,11 @@ function FormEditing(props: any) {
           </p>
         </div>
       )}
-      <div className="min-h-screen w-full bg-surface-muted md:w-[76%]">
+      <div
+        className={`min-h-screen w-full bg-surface-muted ${
+          view === "builder" ? "md:w-[76%]" : ""
+        }`}
+      >
         {view === "builder" && (
           <Builder
             activeTab={activeTab}
@@ -79,11 +84,16 @@ function FormEditing(props: any) {
             data={data}
           />
         )}
+        {view === "templates" && <FormTemplates />}
         {view === "connect" && <Connect />}
       </div>
 
       {/* Desktop settings rail */}
-      <div className="fixed bottom-0 right-0 top-[3.5rem] hidden w-[24%] overflow-y-auto border-l-2 border-brand-100 bg-white pb-32 md:block">
+      <div
+        className={`fixed bottom-0 right-0 top-[3.5rem] hidden w-[24%] overflow-y-auto border-l-2 border-brand-100 bg-white pb-32 ${
+          view === "builder" ? "md:block" : ""
+        }`}
+      >
         <GeneralFormSettings
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -92,6 +102,7 @@ function FormEditing(props: any) {
       </div>
 
       {/* Mobile settings trigger */}
+      {view === "builder" && (
       <button
         type="button"
         onClick={() => setSettingsOpen(true)}
@@ -100,6 +111,7 @@ function FormEditing(props: any) {
         <FiSliders size={17} />
         Settings
       </button>
+      )}
 
       {/* Mobile settings drawer */}
       <div

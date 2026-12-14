@@ -32,6 +32,14 @@ function FormTopNav() {
         >
           Form builder
         </button>
+        <button
+          onClick={() => setView("templates")}
+          className={`${
+            view === "templates" ? "bg-white font-medium" : "text-[#64748B] "
+          } truncate rounded-lg p-1 px-3 text-xs sm:px-10 sm:text-sm`}
+        >
+          Templates
+        </button>
         {/* <button
           disabled
           onClick={() => setView("connect")}

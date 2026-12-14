@@ -114,9 +114,7 @@ function GreenAccountSignUpForm() {
         password: data.password,
         companyIdentifier: fromTenant || undefined,
       });
-      toast.success(
-        "Green Account created. Check your email to activate, then sign in."
-      );
+      toast.success("Green Account created. You can sign in now.");
       router.push(signInHref);
     } catch (error: any) {
       const message =

@@ -18,7 +18,11 @@ import useUser from "@/hooks/useUser";
 import useCompany from "@/hooks/useCompany";
 import { Button } from "@heroui/react";
 import { isPlatformAdmin } from "@/lib/platformRole";
-import { isCompanyAdmin, postLoginPath } from "@/lib/postLoginPath";
+import {
+  isCompanyAdmin,
+  postLoginPath,
+  sessionForRouting,
+} from "@/lib/postLoginPath";
 
 function safeRedirect(value: string | null) {
   if (!value) return null;
@@ -49,9 +53,9 @@ function LogIn() {
 
   const { admin, removeAdmin, addAdminData, hasHydrated: adminHydrated } =
     useAdmin();
-  const { auth, addAuthData, hasHydrated: authHydrated } = useAuth();
+  const { auth, setAuth, hasHydrated: authHydrated } = useAuth();
   const { removeUser, addUserData } = useUser();
-  const { addCompanyAdminData } = useCompany();
+  const { addCompanyAdminData, removeCompanyAdmin } = useCompany();
 
   const asCompanyAdmin = (data: any) => ({
     ...data,
@@ -64,9 +68,12 @@ function LogIn() {
     if (!authHydrated || !adminHydrated) return;
     const accessToken = auth?.accessToken ?? auth?.access_token;
     if (!accessToken) return;
-    const session = admin ?? auth;
+    const session = sessionForRouting(auth, admin);
     if (isCompanyAdmin(session)) {
       addCompanyAdminData(asCompanyAdmin(session));
+    } else if (!isPlatformAdmin(session)) {
+      removeAdmin();
+      removeCompanyAdmin();
     }
     router.replace(postLoginPath(session, redirectTo));
   }, [authHydrated, adminHydrated, admin, auth, router, redirectTo]);
@@ -97,11 +104,12 @@ function LogIn() {
       });
 
       if (token?.status === 200) {
-        addAuthData(token?.data);
+        setAuth(token?.data);
         toast.success("Logged in");
         if (isPlatformAdmin(token?.data)) {
           addAdminData(token?.data);
           removeUser();
+          removeCompanyAdmin();
           router.push("/dashboard");
         } else if (isCompanyAdmin(token?.data)) {
           const sessionUser = asCompanyAdmin(token?.data);
@@ -111,6 +119,7 @@ function LogIn() {
           router.push(postLoginPath(sessionUser, redirectTo));
         } else {
           removeAdmin();
+          removeCompanyAdmin();
           addUserData(token?.data);
           router.push(postLoginPath(token?.data, redirectTo));
         }

@@ -13,6 +13,8 @@ import FormPreviewIcon from "@/public/icons/FormPreviewIcon";
 import FieldOptions from "./FieldOptions";
 import { toast } from "sonner";
 import { SERVICE_CATEGORIES } from "@/lib/businessSuite";
+import { S3BucketFileUpload } from "@/services/features/mediaService";
+import { extractFileUrl } from "@/hooks/useFileUpload";
 
 function GeneralFormSettings({ refetch, activeTab, setActiveTab }: any) {
   const {
@@ -27,7 +29,9 @@ function GeneralFormSettings({ refetch, activeTab, setActiveTab }: any) {
     updateIsAnonymous,
     updateAllowMultipleResponses,
     updateServiceCategory,
+    updateThumbnail,
   } = useForm();
+  const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
 
   useEffect(() => {
     setActiveField(null);
@@ -118,6 +122,59 @@ function GeneralFormSettings({ refetch, activeTab, setActiveTab }: any) {
                 </option>
               ))}
             </select>
+          </div>
+          <div className="mt-5 px-3">
+            <h4 className="font-semibold text-slate-700">Thumbnail</h4>
+            <p className="text-xs font-light text-slate-500">
+              Image shown on the form card in the forms list.
+            </p>
+            {form?.thumbnailUrl ? (
+              <img
+                src={form.thumbnailUrl}
+                alt=""
+                className="mt-3 h-28 w-full rounded-lg object-cover"
+              />
+            ) : null}
+            <label className="mt-3 inline-flex cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700">
+              {uploadingThumbnail ? "Uploading..." : "Upload thumbnail"}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                disabled={uploadingThumbnail}
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (!file) return;
+                  setUploadingThumbnail(true);
+                  try {
+                    const body = new FormData();
+                    body.append("file", file, file.name);
+                    const uploaded = await S3BucketFileUpload(body, file.name);
+                    const url = extractFileUrl(uploaded?.data ?? uploaded);
+                    if (!url) {
+                      toast.error("Could not read the uploaded image");
+                      return;
+                    }
+                    updateThumbnail(url);
+                    toast.success("Thumbnail saved");
+                  } catch {
+                    toast.error("Could not upload thumbnail");
+                  } finally {
+                    setUploadingThumbnail(false);
+                  }
+                }}
+              />
+            </label>
+            {form?.thumbnailUrl ? (
+              <button
+                type="button"
+                className="ml-3 text-sm text-red-600"
+                onClick={() => updateThumbnail("")}
+              >
+                Remove
+              </button>
+            ) : null}
           </div>
           {/* FORM DEADLINE */}
           <div className="mt-5 px-3">

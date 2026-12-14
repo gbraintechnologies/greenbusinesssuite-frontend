@@ -5,6 +5,7 @@ import Image from "next/image";
 import React, { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { HiOutlineUser } from "react-icons/hi2";
+import { BsArrowLeft } from "react-icons/bs";
 import { GoShieldLock } from "react-icons/go";
 import { FiKey, FiLogOut } from "react-icons/fi";
 import { toast } from "sonner";
@@ -68,6 +69,13 @@ function SettingsSideNav() {
 
   return (
     <aside className="sticky top-20 h-fit w-full shrink-0 lg:w-72">
+      <Link
+        href="/dashboard"
+        className="mb-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 shadow-sm hover:bg-slate-50"
+      >
+        <BsArrowLeft size={16} />
+        Back
+      </Link>
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 bg-gradient-to-br from-brand-600 to-brand-700 px-5 py-6 text-white">
           <div className="flex items-center gap-3">

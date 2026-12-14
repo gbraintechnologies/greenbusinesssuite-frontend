@@ -35,22 +35,39 @@ export function isCompanyAdmin(session: SessionLike) {
   return Boolean(tenant) && !INTERNAL_TENANTS.has(tenant);
 }
 
+/** Green Account customers. Company admins are ADMIN; platform staff are separate. */
+export function isClientAccount(session: SessionLike) {
+  const role = sessionRole(session);
+  return role === "CLIENT" || role === "USER";
+}
+
+/**
+ * The auth record is who just signed in. A stored company-admin profile must
+ * not override a client login on the same browser.
+ */
+export function sessionForRouting(
+  auth: SessionLike,
+  admin?: SessionLike
+) {
+  if (isPlatformAdmin(auth) || isCompanyAdmin(auth) || isClientAccount(auth)) {
+    return auth;
+  }
+  if (!auth && (isPlatformAdmin(admin) || isCompanyAdmin(admin))) return admin;
+  return auth ?? admin ?? null;
+}
+
 export function postLoginPath(session: SessionLike, redirectTo?: string | null) {
   if (isPlatformAdmin(session)) return "/dashboard";
 
   if (isCompanyAdmin(session)) {
-    const home = `/${sessionTenant(session)}/admin`;
+    const home = `/${publicTenantSlug(sessionTenant(session))}/admin`;
     if (redirectTo && redirectTo.startsWith(`${home}`)) return redirectTo;
     return home;
   }
 
-  if (
-    redirectTo &&
-    redirectTo.startsWith("/") &&
-    !redirectTo.startsWith("//")
-  ) {
-    return redirectTo;
-  }
+  // Clients stay in the Green Account portal, even if a company page
+  // asked to return them to the company admin or company client area.
+  if (redirectTo && redirectTo.startsWith("/client")) return redirectTo;
 
   return "/client/dashboard";
 }

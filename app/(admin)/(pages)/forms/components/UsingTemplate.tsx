@@ -129,7 +129,7 @@ function UsingTemplate({ setShowTemplateModal }: any) {
       ) : (
         // ALL FORMS
         <>
-          {forms?.length === 0 ? (
+          {!forms?.content?.length ? (
             <div className=" h-[30rem] flex items-center justify-center">
               No template found
             </div>
