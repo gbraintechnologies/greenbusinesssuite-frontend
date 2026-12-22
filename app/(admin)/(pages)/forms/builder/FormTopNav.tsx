@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
-import React from "react";
+import React, { useEffect } from "react";
 import { FiHome } from "react-icons/fi";
+import { BsArrowCounterclockwise, BsArrowClockwise, BsEye } from "react-icons/bs";
 
 // hooks
 import useAdmin from "@/hooks/useAdmin";
@@ -13,7 +16,45 @@ function FormTopNav() {
   //
   const { admin } = useAdmin();
 
-  const { setView, view, form } = useForm();
+  const {
+    setView,
+    view,
+    form,
+    canUndo,
+    canRedo,
+    undoFormChange,
+    redoFormChange,
+    isFormUpdating,
+  } = useForm();
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || target?.isContentEditable) {
+        return;
+      }
+      const modifier = event.metaKey || event.ctrlKey;
+      if (!modifier) return;
+      if (event.key.toLowerCase() === "z" && event.shiftKey) {
+        event.preventDefault();
+        if (canRedo && !isFormUpdating) redoFormChange();
+        return;
+      }
+      if (event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        if (canUndo && !isFormUpdating) undoFormChange();
+        return;
+      }
+      if (event.key.toLowerCase() === "y") {
+        event.preventDefault();
+        if (canRedo && !isFormUpdating) redoFormChange();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [canUndo, canRedo, isFormUpdating, undoFormChange, redoFormChange]);
 
   return (
     <nav className="sticky top-0 z-[200] flex h-[3.5rem] w-full items-center justify-between gap-2 bg-[#1E293B] px-2 sm:px-5">
@@ -51,7 +92,43 @@ function FormTopNav() {
         </button> */}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+        <button
+          type="button"
+          onClick={() => undoFormChange()}
+          disabled={!canUndo || isFormUpdating}
+          title="Undo"
+          aria-label="Undo"
+          className="flex h-8 items-center gap-1 rounded-lg px-2 text-xs text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm"
+        >
+          <BsArrowCounterclockwise size={16} />
+          <span className="hidden sm:inline">Undo</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => redoFormChange()}
+          disabled={!canRedo || isFormUpdating}
+          title="Redo"
+          aria-label="Redo"
+          className="flex h-8 items-center gap-1 rounded-lg px-2 text-xs text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm"
+        >
+          <BsArrowClockwise size={16} />
+          <span className="hidden sm:inline">Redo</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (!form?.id) return;
+            window.open(`/forms/preview/${form.id}`, "_blank", "noopener,noreferrer");
+          }}
+          disabled={!form?.id}
+          title="Preview form"
+          aria-label="Preview form"
+          className="flex h-8 items-center gap-1 rounded-lg bg-white px-2 text-xs font-medium text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3 sm:text-sm"
+        >
+          <BsEye size={15} />
+          <span className="hidden sm:inline">Preview</span>
+        </button>
         <div className="hidden h-7 border-r border-[0.8px] border-[#E2E8F0] border-opacity-20 sm:block"></div>
         <Link href="/settings">
           {admin?.custom_profile_values &&

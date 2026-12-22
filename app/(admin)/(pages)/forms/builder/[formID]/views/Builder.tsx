@@ -2,13 +2,12 @@ import { useRouter } from "next/navigation";
 import { GoArrowLeft } from "react-icons/go";
 import { CiCirclePlus } from "react-icons/ci";
 import { MdOutlineModeEditOutline } from "react-icons/md";
+import { BsEye } from "react-icons/bs";
 import useForm from "@/hooks/useForm";
 import React, { useEffect, useState } from "react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { FormatDateTime } from "@/utils/FormatDate/FormatDate";
 import FormSection from "../components/FormSection";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import services from "@/services";
 import Loader from "@/components/BeatLoader/Loader";
 import { Button, Input, Textarea, useDisclosure } from "@heroui/react";
 import Modal from "@/components/Modal/HeroModal";
@@ -25,7 +24,6 @@ function Builder({ data, refetch, activeTab, setActiveTab }: any) {
 
   //
   const router = useRouter();
-  const queryClient = useQueryClient();
 
   // animation
   const [parent] = useAutoAnimate();
@@ -51,12 +49,6 @@ function Builder({ data, refetch, activeTab, setActiveTab }: any) {
       setDescription(form?.description ?? "");
     }
   }, [form]);
-
-  const { data: formStatusCount } = useQuery({
-    queryKey: ["Get forms status count"],
-    queryFn: services.getFormStatusCountById(Number(form?.id)),
-    enabled: Boolean(form?.id),
-  });
 
   // local variables
 
@@ -115,12 +107,24 @@ function Builder({ data, refetch, activeTab, setActiveTab }: any) {
                   </p>
                 </div>
               </div>
-              <button
-                onClick={onOpen}
-                className="flex h-fit w-fit items-center gap-2 rounded-lg border border-white/20 bg-white/20 px-3 py-2 text-xs text-white transition-colors hover:bg-white/30 hover:text-white sm:mt-2 sm:text-sm"
-              >
-                <MdOutlineModeEditOutline /> Update
-              </button>
+              <div className="flex flex-wrap items-center gap-2 sm:mt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!form?.id) return;
+                    window.open(`/forms/preview/${form.id}`, "_blank", "noopener,noreferrer");
+                  }}
+                  className="flex h-fit w-fit items-center gap-2 rounded-lg border border-white/20 bg-white/20 px-3 py-2 text-xs text-white transition-colors hover:bg-white/30 hover:text-white sm:text-sm"
+                >
+                  <BsEye /> Preview
+                </button>
+                <button
+                  onClick={onOpen}
+                  className="flex h-fit w-fit items-center gap-2 rounded-lg border border-white/20 bg-white/20 px-3 py-2 text-xs text-white transition-colors hover:bg-white/30 hover:text-white sm:text-sm"
+                >
+                  <MdOutlineModeEditOutline /> Update
+                </button>
+              </div>
             </div>
 
             {/* FORM SECTIONS */}
@@ -142,10 +146,7 @@ function Builder({ data, refetch, activeTab, setActiveTab }: any) {
             </div>
 
             {/* Add New Section */}
-            {formStatusCount && formStatusCount?.totalCount > 0 ? (
-              <></>
-            ) : (
-              <div className="flex w-full items-end justify-end">
+            <div className="flex w-full items-end justify-end">
                 {/* SECTION / TABLE ADDITION */}
                 {/* <Dropdown>
                 <DropdownTrigger>
@@ -261,8 +262,7 @@ function Builder({ data, refetch, activeTab, setActiveTab }: any) {
                     </>
                   )}
                 </Button>
-              </div>
-            )}
+            </div>
           </div>
         </div>
 

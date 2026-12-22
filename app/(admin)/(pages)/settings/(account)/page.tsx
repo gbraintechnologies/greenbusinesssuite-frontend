@@ -13,8 +13,6 @@ import services from "@/services";
 import useAdmin from "@/hooks/useAdmin";
 import useFileUpload, { extractFileUrl } from "@/hooks/useFileUpload";
 import { compressImage } from "@/lib/imageCompression";
-import Link from "next/link";
-import { BsArrowLeft } from "react-icons/bs";
 import DashboardHeader from "@/components/Dashboard/DashboardHeader";
 import DashboardPanel from "@/components/Dashboard/DashboardPanel";
 import KpiCard from "@/components/Dashboard/KpiCard";
@@ -234,13 +232,6 @@ function Account() {
 
   return (
     <div>
-      <Link
-        href="/dashboard"
-        className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
-      >
-        <BsArrowLeft />
-        Back
-      </Link>
       <DashboardHeader
         title="Settings and Profile Management"
         subtitle="Update your personal details, contact info, and profile photo"

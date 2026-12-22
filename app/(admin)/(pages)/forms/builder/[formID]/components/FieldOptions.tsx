@@ -35,7 +35,7 @@ import { capitalize } from "@/utils/Capitalize/capitalize";
 import { defaultFormElements } from "@/components/FormElements/FormElements";
 
 function FieldOptions({ refetch }: any) {
-  const { activeField, updateActiveField, form } = useForm();
+  const { activeField, updateActiveField, form, recordFormHistory } = useForm();
 
   let [localField, setLocalField] = useState(activeField?.field);
 
@@ -427,6 +427,7 @@ function FieldOptions({ refetch }: any) {
             <div className="px-2 mt-10">
               <button
                 onClick={() => {
+                  recordFormHistory?.();
                   services
                     .deleteFormField(localField.id)
                     .then(() => {
@@ -747,6 +748,7 @@ function FieldOptions({ refetch }: any) {
           <div className="px-2 mt-10">
             <button
               onClick={() => {
+                recordFormHistory?.();
                 services
                   .deleteFormField(localField.id)
                   .then(() => {

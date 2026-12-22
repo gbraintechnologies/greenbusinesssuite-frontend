@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 
 // icons
-import { CiCircleInfo } from "react-icons/ci";
 import { VscCopy } from "react-icons/vsc";
 import { PiCaretDown, PiCaretUp } from "react-icons/pi";
 import { RiDeleteBin6Line } from "react-icons/ri";
@@ -13,8 +12,6 @@ import FormField from "./FormField";
 
 import FormElementSelector from "./FormElementSelector";
 import useForm from "@/hooks/useForm";
-import { useQuery } from "@tanstack/react-query";
-import services from "@/services";
 import removeIds from "@/utils/RemoveIds/RemoveIds";
 import { toast } from "sonner";
 import Modal from "@/components/Modal/HeroModal";
@@ -25,11 +22,6 @@ function FormSection({ section, activeTab, setActiveTab, refetch }: any) {
   const { form, addFormSection, updateFormSectionsOrdering } = useForm();
   const [isUpdating, setIsUpdating] = useState(false);
 
-  const { data: formStatusCount } = useQuery({
-    queryKey: ["Get forms status count"],
-    queryFn: services.getFormStatusCountById(Number(form?.id)),
-    enabled: Boolean(form?.id),
-  });
   const { isOpen, onOpen, onClose, onOpenChange } = useDisclosure();
   //
   let [localSection, setLocalSection] = useState(section);
@@ -67,7 +59,7 @@ function FormSection({ section, activeTab, setActiveTab, refetch }: any) {
       (a: any, b: any) => (a?.ordering ?? 0) - (b?.ordering ?? 0)
     );
 
-  const reorderFields = (from: number | null, to: number) => {
+  const reorderFields = async (from: number | null, to: number) => {
     if (from === null || from === to) return;
     const next = [...visibleFields];
     const [moved] = next.splice(from, 1);
@@ -79,11 +71,19 @@ function FormSection({ section, activeTab, setActiveTab, refetch }: any) {
     const deleted = (localSection?.formFields ?? []).filter(
       (field: any) => field.isDeleted
     );
-    updateSection({
-      ...localSection,
-      formFields: [...reordered, ...deleted],
-    });
-    toast.success("Field order updated");
+    try {
+      const updated = await updateSection({
+        ...localSection,
+        formFields: [...reordered, ...deleted],
+      });
+      if (updated) {
+        toast.success("Form elements reordered successfully");
+      } else {
+        toast.error("Could not reorder form elements");
+      }
+    } catch (e) {
+      toast.error("Could not reorder form elements");
+    }
   };
 
   const handleDelete = () => {
@@ -225,7 +225,7 @@ function FormSection({ section, activeTab, setActiveTab, refetch }: any) {
                       reorderFields(dragIndex, idx);
                       setDragIndex(null);
                     }}
-                    className="relative min-w-0"
+                    className="relative min-w-0 pl-8"
                   >
                     <button
                       type="button"
@@ -236,7 +236,7 @@ function FormSection({ section, activeTab, setActiveTab, refetch }: any) {
                         event.stopPropagation();
                         setDragIndex(idx);
                       }}
-                      className="absolute left-0 top-1 z-10 cursor-grab text-slate-400 active:cursor-grabbing"
+                      className="absolute left-1 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 active:cursor-grabbing cursor-grab"
                     >
                       <MdDragIndicator size={18} />
                     </button>
@@ -263,7 +263,7 @@ function FormSection({ section, activeTab, setActiveTab, refetch }: any) {
                     }}
                     className={`${
                       field?.horizontalAlign ? "col-span-1" : "sm:col-span-2"
-                    } group relative`}
+                    } group relative pl-8`}
                   >
                     <button
                       type="button"
@@ -274,7 +274,7 @@ function FormSection({ section, activeTab, setActiveTab, refetch }: any) {
                         event.stopPropagation();
                         setDragIndex(idx);
                       }}
-                      className="absolute left-1 top-2 z-10 cursor-grab text-slate-400 active:cursor-grabbing"
+                      className="absolute left-1 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 active:cursor-grabbing cursor-grab"
                     >
                       <MdDragIndicator size={18} />
                     </button>
@@ -308,18 +308,7 @@ function FormSection({ section, activeTab, setActiveTab, refetch }: any) {
             </div>
           )}
 
-          {/* ONLY ALLOW FORMS WITHOUT RESPONSES TO BE EDITED */}
-          {formStatusCount && formStatusCount?.totalCount > 0 ? (
-            <div className="bg-red-50 px-3 py-1 rounded-lg text-lg flex justify-center items-center flex-row gap-2">
-              <CiCircleInfo size={20} />{" "}
-              <p className="text-xs mt-1 font-light italic">
-                No new fields can be added to this form once it has started
-                accepting responses.{" "}
-              </p>
-            </div>
-          ) : (
-            <FormElementSelector section={section} />
-          )}
+          <FormElementSelector section={section} />
         </div>
 
         {/* DELETE ICON && DUPLICATE BUTTON */}
